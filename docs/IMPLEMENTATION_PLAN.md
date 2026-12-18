@@ -1,7 +1,7 @@
 # Cartizen — Phased Implementation Plan
 
-Source of truth for *what* and *why*: [`Cartizen_Technical_Architecture.md`](./Cartizen_Technical_Architecture.md).
-This document covers *how* and *in what order*. Tick boxes as work lands; each phase ends with a
+Source of truth for _what_ and _why_: [`Cartizen_Technical_Architecture.md`](./Cartizen_Technical_Architecture.md).
+This document covers _how_ and _in what order_. Tick boxes as work lands; each phase ends with a
 working, committed, testable system.
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
@@ -32,19 +32,19 @@ is designed once, from the finished API, and then implemented against it.
 The architecture doc left a few choices open. These are the picks, changeable before the relevant
 phase starts.
 
-| Topic | Decision | Reason |
-| --- | --- | --- |
-| Build order | Backend (Phases 1–6), then the design handoff, then the frontend | The design is based on the real, finished API and features |
-| Node / package manager | Node 26 LTS, pnpm 12, pinned via `.nvmrc`, `packageManager` and `engines` | Matches local toolchain |
-| Auth (web) | Opaque server-side sessions in Postgres, cached in Redis, sent as `Secure; HttpOnly; SameSite=Lax` cookie + CSRF token on mutations | Real logout/session invalidation without JWT revocation lists |
-| Auth (MCP, Phase 6) | Scoped personal access tokens (hashed at rest), with OAuth as a later upgrade | Works with current MCP clients; scopes map to tool permissions |
-| MCP hosting | `McpModule` inside `apps/api`, Streamable HTTP at `/mcp`; optional second entry point (`main.mcp.ts`) for a separate `mcp.` deployment | Guarantees REST/MCP share the same services with no cross-app imports. `apps/mcp` from the doc is not needed. |
-| Money | Integer minor units (`priceMinor: Int`) + `currency` (default `INR`) | Doc §9 |
-| IDs | UUIDv7 primary keys | Non-sequential, index-friendly |
-| Payments | Razorpay test mode (INR-native); Stripe kept as an alternative | INR is the default currency |
-| Tests | Jest + Supertest + Testcontainers (API), Jest + Testing Library (web units), Playwright (E2E), k6 (perf) | Doc §16 |
-| Lint/format | ESLint (flat config) + Prettier, shared from `packages/config` | Doc §5 |
-| Commit enforcement | commitlint + husky `commit-msg` hook (Conventional Commits, single line) | Rules in `CLAUDE.md` |
+| Topic                  | Decision                                                                                                                               | Reason                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Build order            | Backend (Phases 1–6), then the design handoff, then the frontend                                                                       | The design is based on the real, finished API and features                                                    |
+| Node / package manager | Node 26 LTS, pnpm 12, pinned via `.nvmrc`, `packageManager` and `engines`                                                              | Matches local toolchain                                                                                       |
+| Auth (web)             | Opaque server-side sessions in Postgres, cached in Redis, sent as `Secure; HttpOnly; SameSite=Lax` cookie + CSRF token on mutations    | Real logout/session invalidation without JWT revocation lists                                                 |
+| Auth (MCP, Phase 6)    | Scoped personal access tokens (hashed at rest), with OAuth as a later upgrade                                                          | Works with current MCP clients; scopes map to tool permissions                                                |
+| MCP hosting            | `McpModule` inside `apps/api`, Streamable HTTP at `/mcp`; optional second entry point (`main.mcp.ts`) for a separate `mcp.` deployment | Guarantees REST/MCP share the same services with no cross-app imports. `apps/mcp` from the doc is not needed. |
+| Money                  | Integer minor units (`priceMinor: Int`) + `currency` (default `INR`)                                                                   | Doc §9                                                                                                        |
+| IDs                    | UUIDv7 primary keys                                                                                                                    | Non-sequential, index-friendly                                                                                |
+| Payments               | Razorpay test mode (INR-native); Stripe kept as an alternative                                                                         | INR is the default currency                                                                                   |
+| Tests                  | Jest + Supertest + Testcontainers (API), Jest + Testing Library (web units), Playwright (E2E), k6 (perf)                               | Doc §16                                                                                                       |
+| Lint/format            | ESLint (flat config) + Prettier, shared from `packages/config`                                                                         | Doc §5                                                                                                        |
+| Commit enforcement     | commitlint + husky `commit-msg` hook (Conventional Commits, single line)                                                               | Rules in `CLAUDE.md`                                                                                          |
 
 ---
 
@@ -74,15 +74,18 @@ phase starts.
 **Goal:** a running API with Postgres, Redis, health checks, logs and CI.
 
 ### 1.1 Local infrastructure
+
 - [ ] `docker-compose.yml`: `postgres:16` and `redis:7-alpine` with health checks and named volumes; ports bound to `127.0.0.1` only
 - [ ] `.env.example` (no real secrets); `.env` git-ignored
 - [ ] `infrastructure/scripts/` helpers (e.g. `db-reset.sh`)
 
 ### 1.2 Database package
+
 - [ ] `packages/database`: Prisma schema, generated client, singleton client export, `migrate`/`generate`/`seed` scripts
 - [ ] Baseline migration (e.g. `User` table only, to prove the pipeline)
 
 ### 1.3 API app (`apps/api`)
+
 - [ ] NestJS with `@nestjs/platform-fastify`, global prefix `/api/v1`
 - [ ] Typed config module: env validated with Zod at boot, fail fast
 - [ ] `PrismaModule` and `RedisModule` (ioredis) with graceful shutdown hooks
@@ -95,10 +98,12 @@ phase starts.
 - [ ] Jest unit setup; Testcontainers integration harness (Postgres + Redis) with a `health` integration test
 
 ### 1.4 Shared packages
+
 - [ ] `packages/contracts`: Zod schemas + inferred types; pagination and error-envelope schemas
 - [ ] `packages/shared`: non-domain utilities (money formatting, result types, ID helpers)
 
 ### 1.5 CI
+
 - [ ] GitHub Actions: install (cached pnpm), `format:check`, `lint`, `typecheck`, unit tests, integration tests (Testcontainers), `build`
 - [ ] Turborepo caching in CI
 
@@ -111,6 +116,7 @@ phase starts.
 **Goal:** the full public catalogue is available over REST.
 
 ### 2.1 Data model
+
 - [ ] `Category` (self-relation `parentId`, unique `slug`)
 - [ ] `Product` (`status: DRAFT | ACTIVE | ARCHIVED`, unique `slug`, `categoryId`)
 - [ ] `ProductVariant` (unique `sku`, `attributes Json`, `priceMinor Int`, `currency`)
@@ -121,6 +127,7 @@ phase starts.
 - [ ] Seed script with realistic fixtures (categories, ~100 products, variants, images, stock, reviews)
 
 ### 2.2 Modules and endpoints
+
 - [ ] `CatalogModule`: `CatalogService` (list, get by id/slug, categories tree). Only `ACTIVE` products are publicly visible
 - [ ] `SearchModule`: query, category, price range, `inStockOnly`, sort, pagination (pageSize capped)
 - [ ] `InventoryModule` (read): availability by variant
@@ -138,6 +145,7 @@ phase starts.
 **Goal:** customer accounts, and secure admin management of the catalogue and inventory.
 
 ### 3.1 Identity
+
 - [ ] `User` (`role: CUSTOMER | ADMIN`, unique email, `passwordHash`), `Session` model
 - [ ] Argon2id hashing (tuned parameters documented)
 - [ ] Register / login / logout; session cookie + CSRF protection for cookie-authenticated mutations
@@ -148,6 +156,7 @@ phase starts.
 - [ ] Tests: hashing, guard/role boundaries, session invalidation, rate limit
 
 ### 3.2 Administration
+
 - [ ] `AdminModule`: product/category CRUD, variants and images, status transitions
 - [ ] `InventoryAdjustment` model (actor, reason, delta, timestamp); adjustments applied atomically
 - [ ] `AuditLog` model for sensitive admin actions
@@ -163,12 +172,14 @@ phase starts.
 **Goal:** a reliable, oversell-proof, idempotent shopping flow.
 
 ### 4.1 Cart
+
 - [ ] `Cart` (user or anonymous session reference, `status`), `CartItem`
 - [ ] Anonymous cart merges into the user's cart on login
 - [ ] Endpoints: get cart, add/update/remove item; quantities validated, inactive variants rejected
 - [ ] Server-computed line and cart totals (never trust client values)
 
 ### 4.2 Checkout and orders
+
 - [ ] `Order` (`status` state machine), `OrderItem` snapshots (name, sku, attributes, unit price), `IdempotencyKey` (unique per user + scope)
 - [ ] Order state machine in pure domain code with exhaustive transition tests:
       `PENDING_PAYMENT → PAID → FULFILLED`, `PENDING_PAYMENT → CANCELLED/EXPIRED`, etc.
@@ -206,6 +217,7 @@ phase starts.
 **Goal:** sandbox payments and controlled agent-assisted shopping, fully working at the API level.
 
 ### 6.1 Payments
+
 - [ ] `PaymentsModule` behind a `PaymentProvider` interface; Razorpay test-mode adapter
 - [ ] `Payment` model, unique `providerReference`; `PaymentEvent` with unique provider event ID
 - [ ] Create the provider order/intent **after** the order transaction commits (no external calls inside DB transactions)
@@ -214,6 +226,7 @@ phase starts.
 - [ ] Tests: signature verification, duplicate webhooks, expiry/release
 
 ### 6.2 Agent actions
+
 - [ ] Personal access tokens: create/list/revoke endpoints, hashed at rest, scopes (`catalog:read`, `cart:write`, `orders:read`, `checkout:initiate`)
 - [ ] Authenticated MCP tools: `get_cart`, `create_cart`, `add_item_to_cart`, `update_cart_item`, `remove_cart_item`, `get_order_status`
 - [ ] `begin_checkout` creates a pending checkout that the **human must confirm** through a dedicated endpoint (UI comes in Phase 7). There is no `place_order` tool for agents
@@ -264,6 +277,7 @@ No frontend code is written until the design is back.
 **Goal:** implement the design against the finished API.
 
 ### 7.1 Scaffold and design system
+
 - [ ] `apps/web`: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
 - [ ] Design tokens from `docs/design/` turned into Tailwind theme/CSS variables (light/dark)
 - [ ] Base components themed to the design; layout shell (header, footer, navigation)
@@ -271,25 +285,30 @@ No frontend code is written until the design is back.
 - [ ] Add web lint/typecheck/test/build to CI
 
 ### 7.2 Storefront
+
 - [ ] Home, listing/category pages (filters/sort/pagination in the URL, SSR), search, product detail
 - [ ] Loading skeletons, empty and error states; accessible and responsive
 - [ ] `next/image` with configured remote patterns; metadata/OG tags for SEO
 
 ### 7.3 Account
+
 - [ ] Login, register, profile, addresses (React Hook Form + Zod)
 - [ ] Order history and detail
 - [ ] Agent access tokens: create with scopes, list, revoke
 - [ ] Server-side route protection
 
 ### 7.4 Cart and checkout
+
 - [ ] Cart page/drawer (optimistic updates, with the server as the authority)
 - [ ] Checkout, the Razorpay widget, confirmation; the success redirect is **not** treated as proof of payment
 - [ ] Confirmation page for agent-initiated checkouts
 
 ### 7.5 Admin
+
 - [ ] Dashboard, products table, product editor (variants, images, stock), categories, inventory adjustments + history, orders
 
 ### 7.6 End-to-end tests
+
 - [ ] Playwright journeys from doc §16: browse/search, product + variant, add to cart, register/login, sandbox checkout, order history, admin product create/update
 
 **Exit criteria:** every screen in the design prompt is implemented; Playwright journeys pass in CI.

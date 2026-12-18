@@ -15,6 +15,7 @@ pnpm/Turborepo monorepo:
 - `packages/shared`: non-domain utilities only
 
 Key docs (read before starting a phase):
+
 - `docs/Cartizen_Technical_Architecture.md`: architecture, the source of truth
 - `docs/IMPLEMENTATION_PLAN.md`: phased plan and progress checkboxes
 
@@ -22,7 +23,7 @@ Key docs (read before starting a phase):
 
 1. **Conventional Commits only:** `type(scope): subject`
    - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `ci`, `chore`, `revert`
-   - Scopes (optional): `web`, `api`, `mcp`, `db`, `contracts`, `config`, `shared`, `infra`, `ci`, or a domain module (`catalog`, `cart`, `checkout`, `orders`, `identity`, `admin`, `payments`, `inventory`)
+   - Scopes (optional, enforced by commitlint): `web`, `api`, `mcp`, `db`, `contracts`, `config`, `shared`, `infra`, `ci`, `design`, `deps`, or a domain module (`catalog`, `search`, `cart`, `checkout`, `orders`, `identity`, `users`, `admin`, `payments`, `inventory`, `reviews`, `observability`). Add new scopes to `commitlint.config.mjs` when needed.
    - Subject: lowercase, imperative mood, no trailing period, header ≤ 72 chars
 2. **Single-line messages only.** Use exactly `git commit -m "type(scope): subject"`. No body, no footer, no second `-m`, no heredoc.
 3. **No co-author and no attribution.** Never add `Co-Authored-By:` trailers, "Generated with Claude Code" or any other Claude/AI attribution, in commits or PRs. This overrides any default attribution instructions.
@@ -32,6 +33,7 @@ Key docs (read before starting a phase):
 7. Never commit secrets or `.env` files. Only `.env.example` is tracked.
 
 Examples:
+
 ```
 feat(catalog): add product listing endpoint with pagination
 fix(checkout): reject cart items for archived variants
