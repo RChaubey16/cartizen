@@ -48,17 +48,17 @@ phase starts.
 
 ---
 
-## Phase 0 — Repository bootstrap
+## Phase 0 — Repository bootstrap ✅
 
 **Goal:** an empty but well-configured monorepo that enforces the project's conventions from the first commit.
 
-- [ ] `.editorconfig`, `.nvmrc`, `.npmrc`, full `.gitignore`
-- [ ] Root `package.json` (`packageManager`, `engines`), `pnpm-workspace.yaml`, `turbo.json`
-- [ ] `packages/config`: shared `tsconfig` bases (node, nextjs, library), ESLint flat config, Prettier config
-- [ ] husky + commitlint (`@commitlint/config-conventional`, plus `body-empty`, `footer-empty` and a ban on `Co-Authored-By` trailers)
-- [ ] lint-staged for staged-file formatting
-- [ ] Root scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `format`, `format:check`
-- [ ] Skeleton `README.md`
+- [x] `.editorconfig`, `.nvmrc`, `.npmrc`, full `.gitignore`
+- [x] Root `package.json` (`packageManager`, `engines`), `pnpm-workspace.yaml`, `turbo.json`
+- [x] `packages/config`: shared `tsconfig` bases (node, nextjs, library), ESLint flat config, Prettier config
+- [x] husky + commitlint (`@commitlint/config-conventional`, plus `body-empty`, `footer-empty` and a ban on `Co-Authored-By` trailers)
+- [x] lint-staged for staged-file formatting
+- [x] Root scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `format`, `format:check`
+- [x] Skeleton `README.md`
 
 **Commit checkpoints (examples):**
 `chore: initialize pnpm workspace and turborepo` →
