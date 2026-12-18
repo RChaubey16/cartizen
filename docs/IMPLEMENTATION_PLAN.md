@@ -6,6 +6,25 @@ working, committed, testable system.
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 
+## Build order at a glance
+
+```
+Phase 0  Bootstrap
+Phase 1  Backend foundation          ┐
+Phase 2  Catalogue API               │
+Phase 3  Identity & admin API        │  Backend
+Phase 4  Cart, checkout & orders API │
+Phase 5  MCP (read-only)             │
+Phase 6  Payments & agent actions    ┘
+🚩 Checkpoint 1  Backend complete         ← stop and report to the user
+🚩 Checkpoint 2  Design handoff           ← design prompt for Claude Design; wait for the design
+Phase 7  Frontend (built from the design)
+Phase 8  Production deployment & hardening
+```
+
+**Backend first.** The whole API (REST + MCP) is built and tested before any UI work. The frontend
+is designed once, from the finished API, and then implemented against it.
+
 ---
 
 ## Decisions made for this plan
@@ -15,6 +34,7 @@ phase starts.
 
 | Topic | Decision | Reason |
 | --- | --- | --- |
+| Build order | Backend (Phases 1–6), then the design handoff, then the frontend | The design is based on the real, finished API and features |
 | Node / package manager | Node 26 LTS, pnpm 12, pinned via `.nvmrc`, `packageManager` and `engines` | Matches local toolchain |
 | Auth (web) | Opaque server-side sessions in Postgres, cached in Redis, sent as `Secure; HttpOnly; SameSite=Lax` cookie + CSRF token on mutations | Real logout/session invalidation without JWT revocation lists |
 | Auth (MCP, Phase 6) | Scoped personal access tokens (hashed at rest), with OAuth as a later upgrade | Works with current MCP clients; scopes map to tool permissions |
@@ -32,7 +52,7 @@ phase starts.
 
 **Goal:** an empty but well-configured monorepo that enforces the project's conventions from the first commit.
 
-- [ ] `git init`, `.gitignore`, `.editorconfig`, `.nvmrc`, `.npmrc`
+- [ ] `.editorconfig`, `.nvmrc`, `.npmrc`, full `.gitignore`
 - [ ] Root `package.json` (`packageManager`, `engines`), `pnpm-workspace.yaml`, `turbo.json`
 - [ ] `packages/config`: shared `tsconfig` bases (node, nextjs, library), ESLint flat config, Prettier config
 - [ ] husky + commitlint (`@commitlint/config-conventional`, plus `body-empty`, `footer-empty` and a ban on `Co-Authored-By` trailers)
@@ -49,9 +69,9 @@ phase starts.
 
 ---
 
-## Phase 1 — Foundation
+## Phase 1 — Backend foundation
 
-**Goal:** a running local stack (API + web + Postgres + Redis) with health checks, logs and CI.
+**Goal:** a running API with Postgres, Redis, health checks, logs and CI.
 
 ### 1.1 Local infrastructure
 - [ ] `docker-compose.yml`: `postgres:16` and `redis:7-alpine` with health checks and named volumes; ports bound to `127.0.0.1` only
@@ -78,22 +98,17 @@ phase starts.
 - [ ] `packages/contracts`: Zod schemas + inferred types; pagination and error-envelope schemas
 - [ ] `packages/shared`: non-domain utilities (money formatting, result types, ID helpers)
 
-### 1.5 Web app (`apps/web`)
-- [ ] Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
-- [ ] TanStack Query provider, typed API client built on `packages/contracts`
-- [ ] Base layout (header, footer, container), plus a page that shows API health
-
-### 1.6 CI
+### 1.5 CI
 - [ ] GitHub Actions: install (cached pnpm), `format:check`, `lint`, `typecheck`, unit tests, integration tests (Testcontainers), `build`
 - [ ] Turborepo caching in CI
 
-**Exit criteria:** `docker compose up -d && pnpm dev` serves the web app and API; `/health/ready` reports green; CI is green.
+**Exit criteria:** `docker compose up -d && pnpm dev` serves the API; `/health/ready` reports green; Swagger loads; CI is green.
 
 ---
 
-## Phase 2 — Catalogue (read side)
+## Phase 2 — Catalogue API
 
-**Goal:** a visitor can browse, search, filter and view products.
+**Goal:** the full public catalogue is available over REST.
 
 ### 2.1 Data model
 - [ ] `Category` (self-relation `parentId`, unique `slug`)
@@ -101,11 +116,11 @@ phase starts.
 - [ ] `ProductVariant` (unique `sku`, `attributes Json`, `priceMinor Int`, `currency`)
 - [ ] `ProductImage` (`productId`, optional `variantId`, `url`, `altText`, `sortOrder`)
 - [ ] `Inventory` (one per variant, `availableQuantity Int` with a `CHECK >= 0` constraint)
-- [ ] `Review` model only (read endpoints in 2.3; writing reviews comes later)
+- [ ] `Review` model (read endpoints now; writing reviews comes later)
 - [ ] Indexes: slug, category, status, sku, inventory variant; `pg_trgm` / full-text index for search
-- [ ] Seed script with realistic fixtures (categories, ~100 products, variants, images, stock)
+- [ ] Seed script with realistic fixtures (categories, ~100 products, variants, images, stock, reviews)
 
-### 2.2 Backend modules
+### 2.2 Modules and endpoints
 - [ ] `CatalogModule`: `CatalogService` (list, get by id/slug, categories tree). Only `ACTIVE` products are publicly visible
 - [ ] `SearchModule`: query, category, price range, `inStockOnly`, sort, pagination (pageSize capped)
 - [ ] `InventoryModule` (read): availability by variant
@@ -114,21 +129,13 @@ phase starts.
 - [ ] Redis caching for category tree and hot product reads (explicit TTLs, invalidation hooks for Phase 3)
 - [ ] Unit tests for publication rules and search parameter handling; integration tests for queries and filters
 
-### 2.3 Storefront
-- [ ] Home: featured products and categories
-- [ ] Product listing and category pages with filters/sort/pagination in the URL (shareable, SSR)
-- [ ] Search page
-- [ ] Product detail: gallery, variant selector, price, availability, reviews
-- [ ] Loading skeletons, empty and error states; accessible, keyboard-friendly, responsive
-- [ ] `next/image` with configured remote patterns; metadata/OG tags for SEO
-
-**Exit criteria:** catalogue fully browsable against seed data; Playwright journeys 1–2 (browse/search, open product and pick a variant) pass.
+**Exit criteria:** every catalogue endpoint is documented in OpenAPI and covered by Supertest tests against seeded data.
 
 ---
 
-## Phase 3 — Identity and administration
+## Phase 3 — Identity and administration API
 
-**Goal:** customers have accounts; admins can manage the catalogue and inventory securely.
+**Goal:** customer accounts, and secure admin management of the catalogue and inventory.
 
 ### 3.1 Identity
 - [ ] `User` (`role: CUSTOMER | ADMIN`, unique email, `passwordHash`), `Session` model
@@ -140,23 +147,18 @@ phase starts.
 - [ ] Admin bootstrap via CLI/seed script (no public admin signup)
 - [ ] Tests: hashing, guard/role boundaries, session invalidation, rate limit
 
-### 3.2 Account UI
-- [ ] Login, register and account pages (profile, addresses); React Hook Form + Zod
-- [ ] Server-side route protection in Next.js middleware/layouts
-
-### 3.3 Administration
+### 3.2 Administration
 - [ ] `AdminModule`: product/category CRUD, variants and images, status transitions
 - [ ] `InventoryAdjustment` model (actor, reason, delta, timestamp); adjustments applied atomically
 - [ ] `AuditLog` model for sensitive admin actions
 - [ ] Cache invalidation on catalogue writes
-- [ ] Admin UI: products table, product editor (variants, images, stock), categories, adjustment history
 - [ ] Image handling: URL-based for now; object storage (S3-compatible) noted as a follow-up
 
-**Exit criteria:** non-admins get 403 on every admin endpoint (tested); admin can create a product end-to-end; Playwright journey 7 (admin creates/updates a product) passes.
+**Exit criteria:** non-admins get 403 on every admin endpoint (tested); an API test creates a product with variants and stock end to end, as an admin.
 
 ---
 
-## Phase 4 — Cart and orders
+## Phase 4 — Cart, checkout and orders API
 
 **Goal:** a reliable, oversell-proof, idempotent shopping flow.
 
@@ -165,7 +167,6 @@ phase starts.
 - [ ] Anonymous cart merges into the user's cart on login
 - [ ] Endpoints: get cart, add/update/remove item; quantities validated, inactive variants rejected
 - [ ] Server-computed line and cart totals (never trust client values)
-- [ ] Web: cart page and drawer; optimistic updates through TanStack Query, with the server as the authority
 
 ### 4.2 Checkout and orders
 - [ ] `Order` (`status` state machine), `OrderItem` snapshots (name, sku, attributes, unit price), `IdempotencyKey` (unique per user + scope)
@@ -177,9 +178,8 @@ phase starts.
 - [ ] `Idempotency-Key` header required on `POST /checkout`; a retry returns the original result
 - [ ] Order history and detail (owner-only); admin order list and status updates
 - [ ] Integration tests: **concurrent checkout cannot oversell** (parallel transactions against real Postgres), rollback when any item fails, idempotent replay
-- [ ] Web: checkout (address selection, review, place order), confirmation, order history/detail
 
-**Exit criteria:** Playwright journeys 3–6 pass (payment simulated as "pending"); the concurrency test is stable in CI.
+**Exit criteria:** an API-level journey (register → cart → checkout → order history) passes, with payment simulated as "pending"; the concurrency test is stable in CI.
 
 ---
 
@@ -201,9 +201,9 @@ phase starts.
 
 ---
 
-## Phase 6 — Payments and agent actions
+## Phase 6 — Payments and agent actions (backend)
 
-**Goal:** real (sandbox) payments and controlled agent-assisted shopping.
+**Goal:** sandbox payments and controlled agent-assisted shopping, fully working at the API level.
 
 ### 6.1 Payments
 - [ ] `PaymentsModule` behind a `PaymentProvider` interface; Razorpay test-mode adapter
@@ -211,21 +211,92 @@ phase starts.
 - [ ] Create the provider order/intent **after** the order transaction commits (no external calls inside DB transactions)
 - [ ] Webhook endpoint: raw-body signature verification, idempotent processing, explicit state transitions
 - [ ] Expiry job for unpaid orders that releases inventory (compensating action)
-- [ ] Web checkout integrates the provider widget; the success redirect is **not** treated as proof of payment
 - [ ] Tests: signature verification, duplicate webhooks, expiry/release
 
 ### 6.2 Agent actions
-- [ ] Personal access tokens: create/revoke in account UI, hashed at rest, scopes (`catalog:read`, `cart:write`, `orders:read`, `checkout:initiate`)
+- [ ] Personal access tokens: create/list/revoke endpoints, hashed at rest, scopes (`catalog:read`, `cart:write`, `orders:read`, `checkout:initiate`)
 - [ ] Authenticated MCP tools: `get_cart`, `create_cart`, `add_item_to_cart`, `update_cart_item`, `remove_cart_item`, `get_order_status`
-- [ ] `begin_checkout` returns a pending checkout plus a confirmation link; **the human confirms in the web UI**. There is no `place_order` tool for agents
+- [ ] `begin_checkout` creates a pending checkout that the **human must confirm** through a dedicated endpoint (UI comes in Phase 7). There is no `place_order` tool for agents
 - [ ] Authorization enforced in services (ownership + scope), not only in tool handlers
 - [ ] Audit trail for every agent-initiated write
 
-**Exit criteria:** a sandbox payment completes end to end via webhook; an agent can build a cart and hand off checkout for human confirmation.
+**Exit criteria:** a sandbox payment completes via webhook (tested with signed fixture payloads); an agent can build a cart and create a pending checkout that only the user can confirm.
 
 ---
 
-## Phase 7 — Production deployment and hardening
+## 🚩 Checkpoint 1 — Backend complete
+
+**Claude stops here and reports to the user before starting anything else.**
+
+- [ ] All Phase 1–6 exit criteria met; CI green
+- [ ] OpenAPI spec complete and exported to `docs/api/openapi.json`
+- [ ] `docs/BACKEND_SUMMARY.md`: modules, endpoints, MCP tools, auth model, known gaps/follow-ups
+- [ ] Commit: `docs: add backend completion summary`
+- [ ] **Tell the user the backend is done** (summary of what was built, test status, open issues) and confirm before moving on
+
+---
+
+## 🚩 Checkpoint 2 — Design handoff (frontend kickoff)
+
+**Claude tells the user we are starting the frontend and produces a design prompt for Claude Design.**
+No frontend code is written until the design is back.
+
+- [ ] Generate `docs/design/DESIGN_PROMPT.md`, a self-contained prompt for Claude Design built from the finished API:
+  - Product summary, positioning ("Commerce built for the agent era") and audiences (shoppers, admins, people who connect AI agents)
+  - **Screen inventory**, each screen mapped to the endpoints it uses and the data fields it shows (from `packages/contracts`)
+    - Storefront: home, category/listing, search, product detail (variants, stock, reviews)
+    - Account: register, login, profile, addresses, order history/detail, **agent access tokens** (create/scope/revoke)
+    - Cart and checkout: cart, checkout, payment, confirmation, **agent-initiated checkout confirmation**
+    - Admin: dashboard, products, product editor (variants/images/stock), categories, inventory adjustments + history, orders
+  - Key flows step by step (browse → buy, agent cart → human confirmation, admin product creation)
+  - Every state each screen needs: loading, empty, error, out of stock, low stock, pending payment, payment failed, unauthorized
+  - Constraints: Next.js App Router, Tailwind + shadcn/ui primitives, responsive (mobile-first), WCAG AA, light/dark
+  - Deliverables requested: visual direction, design tokens (color, type, spacing, radius, shadow), component specs, page layouts per breakpoint
+  - Open brand questions left for the user to fill in (name styling, palette preferences, reference sites)
+- [ ] Commit: `docs(design): add claude design prompt for frontend`
+- [ ] **Tell the user the prompt is ready** and wait for them to bring back the design
+- [ ] Save the returned design under `docs/design/` (specs, tokens, exports) and commit it
+
+---
+
+## Phase 7 — Frontend (from the design)
+
+**Goal:** implement the design against the finished API.
+
+### 7.1 Scaffold and design system
+- [ ] `apps/web`: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
+- [ ] Design tokens from `docs/design/` turned into Tailwind theme/CSS variables (light/dark)
+- [ ] Base components themed to the design; layout shell (header, footer, navigation)
+- [ ] Typed API client on `packages/contracts`; TanStack Query provider; session/CSRF handling
+- [ ] Add web lint/typecheck/test/build to CI
+
+### 7.2 Storefront
+- [ ] Home, listing/category pages (filters/sort/pagination in the URL, SSR), search, product detail
+- [ ] Loading skeletons, empty and error states; accessible and responsive
+- [ ] `next/image` with configured remote patterns; metadata/OG tags for SEO
+
+### 7.3 Account
+- [ ] Login, register, profile, addresses (React Hook Form + Zod)
+- [ ] Order history and detail
+- [ ] Agent access tokens: create with scopes, list, revoke
+- [ ] Server-side route protection
+
+### 7.4 Cart and checkout
+- [ ] Cart page/drawer (optimistic updates, with the server as the authority)
+- [ ] Checkout, the Razorpay widget, confirmation; the success redirect is **not** treated as proof of payment
+- [ ] Confirmation page for agent-initiated checkouts
+
+### 7.5 Admin
+- [ ] Dashboard, products table, product editor (variants, images, stock), categories, inventory adjustments + history, orders
+
+### 7.6 End-to-end tests
+- [ ] Playwright journeys from doc §16: browse/search, product + variant, add to cart, register/login, sandbox checkout, order history, admin product create/update
+
+**Exit criteria:** every screen in the design prompt is implemented; Playwright journeys pass in CI.
+
+---
+
+## Phase 8 — Production deployment and hardening
 
 **Goal:** a production-style deployment on a VPS via Coolify, with operational docs.
 
@@ -252,3 +323,4 @@ phase starts.
 - Schema changes go through Prisma migrations and stay backward-compatible where possible.
 - Commit at every coherent checkpoint, including mid-phase (see `CLAUDE.md`).
 - Update this file's checkboxes as items land.
+- At each 🚩 checkpoint, stop and report to the user before continuing.

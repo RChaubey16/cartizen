@@ -7,7 +7,7 @@ Guidance for Claude Code when working in this repository.
 **Cartizen** is an e-commerce platform for human shoppers and AI agents. It is a modular-monolith
 pnpm/Turborepo monorepo:
 
-- `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query
+- `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query (built in Phase 7, after the backend)
 - `apps/api`: NestJS on Fastify, REST at `/api/v1`, MCP (Streamable HTTP) at `/mcp`
 - `packages/database`: Prisma schema, migrations, client
 - `packages/contracts`: Zod schemas and DTO types shared by web, REST and MCP
@@ -87,4 +87,8 @@ pnpm --filter @cartizen/database seed      # seed sample data
 ## Workflow
 
 - Before starting work, check `docs/IMPLEMENTATION_PLAN.md` for the current phase. Tick its checkboxes as items land, in the same commit as the work.
+- **Backend first.** Phases 1–6 are backend only (API + MCP). Don't write frontend code (`apps/web`) before Checkpoint 2 is done.
+- **🚩 Checkpoint 1 (backend complete):** after Phase 6, write `docs/BACKEND_SUMMARY.md`, export the OpenAPI spec, then **stop and tell the user the backend is done.** Wait for their go-ahead.
+- **🚩 Checkpoint 2 (design handoff):** tell the user the frontend is starting, and generate `docs/design/DESIGN_PROMPT.md`, a self-contained prompt for Claude Design built from the real API, contracts and features (see the plan for its required contents). **Stop and wait** for the user to bring back the design, save it under `docs/design/`, and only then start Phase 7.
+- The frontend implements the design in `docs/design/`. Don't invent a different visual direction.
 - Keep this file current when commands, structure or conventions change.
