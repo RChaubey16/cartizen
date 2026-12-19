@@ -34,6 +34,7 @@ export type VariantSpec = {
   name?: string;
   sku?: string;
   priceMinor?: number;
+  currency?: string;
   attributes?: Record<string, string>;
   isActive?: boolean;
   /** Units in stock; null creates no inventory row. Defaults to 10. */
@@ -94,6 +95,7 @@ export async function createProduct(
             name: variant.name ?? `Variant ${n}`,
             sku: variant.sku ?? `SKU-${n}`,
             priceMinor: variant.priceMinor ?? 100_00,
+            currency: variant.currency ?? 'INR',
             attributes: variant.attributes ?? {},
             isActive: variant.isActive ?? true,
             sortOrder: index,

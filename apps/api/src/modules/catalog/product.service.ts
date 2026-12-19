@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { ProductDetail, ProductSummary, ProductVariant } from '@cartizen/contracts';
+import type {
+  ProductDetail,
+  ProductImage,
+  ProductSummary,
+  ProductVariant,
+} from '@cartizen/contracts';
 import { z } from 'zod';
 import { AppException } from '../../common/errors/app.exception.js';
 import { CacheService } from '../../infrastructure/cache/cache.service.js';
@@ -16,6 +21,26 @@ import { deriveOptions, parseAttributes, toPriceRange } from './product.mapper.j
  * per request, so availability is always current and category renames apply
  * without touching product cache entries.
  */
+/**
+ * What cart and checkout need to know about a variant, read live (never cached)
+ * so prices and visibility are always current.
+ */
+export type VariantSnapshot = {
+  variantId: string;
+  productId: string;
+  productSlug: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  attributes: Record<string, string>;
+  priceMinor: number;
+  currency: string;
+  /** The variant's own image, else the product's first image. */
+  image: ProductImage | null;
+  /** The product is ACTIVE and the variant is active. */
+  purchasable: boolean;
+};
+
 type CachedProduct = Omit<ProductDetail, 'inStock' | 'variants' | 'breadcrumbs'> & {
   variants: Omit<ProductVariant, 'availability' | 'quantityRemaining'>[];
 };
@@ -168,6 +193,56 @@ export class ProductService {
       throw AppException.notFound('Variant not found');
     }
     return variant;
+  }
+
+  /**
+   * Reads variants for cart and checkout, straight from the database (never
+   * cached), including ones that are no longer for sale so the cart can still
+   * show what they were. Unknown ids are left out.
+   *
+   * @param variantIds - The variants to look up.
+   * @returns A map from variant id to its current details and whether it can be bought.
+   */
+  async getVariantSnapshots(variantIds: readonly string[]): Promise<Map<string, VariantSnapshot>> {
+    if (variantIds.length === 0) return new Map();
+    const rows = await this.prisma.productVariant.findMany({
+      where: { id: { in: [...variantIds] } },
+      include: {
+        product: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            status: true,
+            images: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], take: 1 },
+          },
+        },
+        images: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], take: 1 },
+      },
+    });
+    return new Map(
+      rows.map((row) => {
+        const image = row.images[0] ?? row.product.images[0] ?? null;
+        return [
+          row.id,
+          {
+            variantId: row.id,
+            productId: row.product.id,
+            productSlug: row.product.slug,
+            productName: row.product.name,
+            variantName: row.name,
+            sku: row.sku,
+            attributes: parseAttributes(row.attributes),
+            priceMinor: row.priceMinor,
+            currency: row.currency,
+            image: image
+              ? { id: image.id, url: image.url, altText: image.altText, variantId: image.variantId }
+              : null,
+            purchasable: row.isActive && row.product.status === 'ACTIVE',
+          },
+        ];
+      }),
+    );
   }
 
   /**

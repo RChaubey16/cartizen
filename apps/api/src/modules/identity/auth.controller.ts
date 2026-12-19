@@ -12,6 +12,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ApiErrorResponses } from '../../common/openapi/api-error-responses.js';
 import { AppConfig } from '../../config/app-config.js';
 import { RateLimit } from '../../infrastructure/rate-limit/rate-limit.decorator.js';
+import { cartCookieName, clearCartCookie } from '../cart/cart-cookie.js';
+import { CartService } from '../cart/cart.service.js';
 import type { AuthContext } from './auth-context.js';
 import { CurrentAuth, Public } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
@@ -36,12 +38,14 @@ const clientOf = (request: FastifyRequest) => ({
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly carts: CartService,
     private readonly config: AppConfig,
   ) {}
 
   /**
    * POST /auth/register: creates a customer account and signs it in by setting the
-   * session cookie. Rate-limited per IP. Throws CONFLICT when the email is taken.
+   * session cookie. Any anonymous cart is merged into the new account. Rate-limited
+   * per IP. Throws CONFLICT when the email is taken.
    *
    * @param body - The validated email, password and name.
    * @param request - The incoming request, for the session's user agent and IP.
@@ -65,12 +69,14 @@ export class AuthController {
   ): Promise<SessionResponse> {
     const { user, session } = await this.auth.register(body, clientOf(request));
     setSessionCookie(reply, this.config, session);
+    await this.adoptAnonymousCart(user.id, request, reply);
     return { user, csrfToken: session.csrfToken };
   }
 
   /**
    * POST /auth/login: signs in and sets the session cookie. Rate-limited per IP and
-   * per email. Throws UNAUTHORIZED for a wrong email or password.
+   * per email. Any anonymous cart is merged into the account's cart. Throws
+   * UNAUTHORIZED for a wrong email or password.
    *
    * @param body - The validated email and password.
    * @param request - The incoming request, for the session's user agent and IP.
@@ -97,6 +103,7 @@ export class AuthController {
   ): Promise<SessionResponse> {
     const { user, session } = await this.auth.login(body, clientOf(request));
     setSessionCookie(reply, this.config, session);
+    await this.adoptAnonymousCart(user.id, request, reply);
     return { user, csrfToken: session.csrfToken };
   }
 
@@ -136,5 +143,25 @@ export class AuthController {
   @ApiErrorResponses(401)
   async session(@CurrentAuth() auth: AuthContext): Promise<SessionResponse> {
     return { user: await this.auth.getUser(auth.userId), csrfToken: auth.csrfToken };
+  }
+
+  /**
+   * Merges the visitor's anonymous cart (if any) into the signed-in account and
+   * drops the cart cookie. A failed merge never fails the sign-in.
+   *
+   * @param userId - The user who just signed in.
+   * @param request - The incoming request, for the cart cookie.
+   * @param reply - The response, to clear the cart cookie on.
+   * @returns Resolves once the cart is merged.
+   */
+  private async adoptAnonymousCart(
+    userId: string,
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> {
+    const token = request.cookies[cartCookieName(this.config)];
+    if (!token) return;
+    await this.carts.mergeAnonymousCart(userId, token);
+    clearCartCookie(reply, this.config);
   }
 }
