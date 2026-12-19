@@ -4,7 +4,7 @@ import type { UserRole } from '@cartizen/contracts';
 import type { FastifyRequest } from 'fastify';
 import { AppException } from '../../common/errors/app.exception.js';
 import { AppConfig } from '../../config/app-config.js';
-import { IS_PUBLIC_KEY, ROLES_KEY } from './auth.decorators.js';
+import { IS_PUBLIC_KEY, OPTIONAL_AUTH_KEY, ROLES_KEY } from './auth.decorators.js';
 import { sessionCookieName } from './session-cookie.js';
 import { SessionService } from './session.service.js';
 
@@ -28,7 +28,8 @@ export class AuthGuard implements CanActivate {
    * Authenticates every request that isn't public. Throws UNAUTHORIZED without a
    * live session, FORBIDDEN when a state-changing request lacks the session's CSRF
    * token or the caller's role isn't allowed. On success the caller is attached to
-   * the request as `request.auth`.
+   * the request as `request.auth`. Routes marked @OptionalAuth() also let anonymous
+   * callers through, without `request.auth`.
    *
    * @param context - Nest's handle on the current request.
    * @returns True when the request may proceed.
@@ -45,6 +46,7 @@ export class AuthGuard implements CanActivate {
     const token = request.cookies[sessionCookieName(this.config)];
     const auth = token ? await this.sessions.resolve(token) : null;
     if (!auth) {
+      if (this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH_KEY, targets)) return true;
       throw AppException.unauthorized();
     }
     if (

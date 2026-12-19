@@ -5,6 +5,7 @@ import type { AuthContext } from './auth-context.js';
 
 export const IS_PUBLIC_KEY = 'cartizen:is-public';
 export const ROLES_KEY = 'cartizen:roles';
+export const OPTIONAL_AUTH_KEY = 'cartizen:optional-auth';
 
 /**
  * Opts a route (or controller) out of authentication. Every other route
@@ -13,6 +14,15 @@ export const ROLES_KEY = 'cartizen:roles';
  * @returns A route or controller decorator read by AuthGuard.
  */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+/**
+ * Lets a route serve signed-in and anonymous callers alike (e.g. the cart). A
+ * valid session is attached as `request.auth`, with the usual CSRF check on
+ * writes; a missing or expired one just means an anonymous caller.
+ *
+ * @returns A route or controller decorator read by AuthGuard.
+ */
+export const OptionalAuth = () => SetMetadata(OPTIONAL_AUTH_KEY, true);
 
 /**
  * Restricts a route (or controller) to the given roles. AuthGuard answers
