@@ -75,16 +75,35 @@ chore(config): add shared eslint flat config
 
 ## Commands
 
-Filled in as the tooling lands (Phase 0/1):
-
 ```bash
-pnpm install                 # install dependencies
-docker compose up -d         # start Postgres + Redis
-pnpm dev                     # run all apps
+cp .env.example .env         # first time only
+pnpm install                 # install dependencies and git hooks
+docker compose up -d         # start Postgres + Redis (ports bound to 127.0.0.1)
+pnpm dev                     # watch mode; API on http://localhost:4000
 pnpm lint | typecheck | test | build
-pnpm --filter @cartizen/database migrate   # run Prisma migrations
-pnpm --filter @cartizen/database seed      # seed sample data
+pnpm test:integration        # API integration tests (Testcontainers; needs Docker)
+pnpm format                  # Prettier
+pnpm --filter @cartizen/database migrate:dev -- --name <change>   # create + apply a migration
+pnpm --filter @cartizen/database migrate:deploy                   # apply pending migrations
 ```
+
+API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger UI at `/api/docs`
+(spec at `/api/docs/openapi.json`). REST routes live under `/api/v1`.
+
+## Tooling notes
+
+- **ESM everywhere.** Relative imports use `.js` suffixes (`import { x } from './x.js'`).
+- **Jest in ESM mode.** Import test globals explicitly: `import { describe, it, expect } from '@jest/globals'`.
+  Unit tests are `src/**/*.spec.ts`; API integration tests are `apps/api/test/**/*.int-spec.ts`.
+- **API integration tests** boot the real app with `createTestApp()` and call it through `app.inject()`.
+- **No type-only imports of injected classes in `apps/api`.** Nest DI needs the runtime class (`emitDecoratorMetadata`).
+- **Validate input with Nest's schema option,** e.g. `@Body({ schema: SomeZodSchema })` or `@Query({ schema })`.
+  The global pipe turns failures into `VALIDATION_FAILED`.
+- **Throw `AppException`** (`apps/api/src/common/errors`) for expected errors. Anything else becomes a generic 500.
+- **Inject `AppConfig`** for configuration. Add new env vars to its Zod schema and to `.env.example`.
+- **TypeScript is pinned to `~6.0`.** Don't upgrade to 7.x until typescript-eslint and ts-jest support it.
+- **pnpm enforces a minimum release age.** Don't add `minimumReleaseAgeExclude` entries. If a version is too new, use the previous one.
+  New install scripts must be explicitly allowed or denied in `pnpm-workspace.yaml` (`allowBuilds`).
 
 ## Workflow
 

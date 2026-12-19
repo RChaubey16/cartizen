@@ -33,13 +33,19 @@ details: [technical architecture](docs/Cartizen_Technical_Architecture.md).
 ## Getting started
 
 ```bash
-pnpm install        # installs dependencies and git hooks
-pnpm lint
-pnpm typecheck
-pnpm test
+cp .env.example .env     # local defaults; never commit .env
+pnpm install             # installs dependencies and git hooks
+docker compose up -d     # Postgres 16 + Redis 7 on localhost
+pnpm --filter @cartizen/database migrate:deploy
+pnpm dev                 # API on http://localhost:4000
 ```
 
-More setup steps (database, running the apps) will be added as they are built.
+Check it's running:
+
+```bash
+curl localhost:4000/health/ready   # {"status":"ok","checks":{...}}
+open http://localhost:4000/api/docs # Swagger UI
+```
 
 ## Scripts
 

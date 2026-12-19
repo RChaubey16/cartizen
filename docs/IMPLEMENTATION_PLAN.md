@@ -69,45 +69,47 @@ phase starts.
 
 ---
 
-## Phase 1 — Backend foundation
+## Phase 1 — Backend foundation ✅
 
 **Goal:** a running API with Postgres, Redis, health checks, logs and CI.
 
 ### 1.1 Local infrastructure
 
-- [ ] `docker-compose.yml`: `postgres:16` and `redis:7-alpine` with health checks and named volumes; ports bound to `127.0.0.1` only
-- [ ] `.env.example` (no real secrets); `.env` git-ignored
-- [ ] `infrastructure/scripts/` helpers (e.g. `db-reset.sh`)
+- [x] `docker-compose.yml`: `postgres:16` and `redis:7-alpine` with health checks and named volumes; ports bound to `127.0.0.1` only
+- [x] `.env.example` (no real secrets); `.env` git-ignored
+- [x] `infrastructure/scripts/` helpers (e.g. `db-reset.sh`)
 
 ### 1.2 Database package
 
-- [ ] `packages/database`: Prisma schema, generated client, singleton client export, `migrate`/`generate`/`seed` scripts
-- [ ] Baseline migration (e.g. `User` table only, to prove the pipeline)
+- [x] `packages/database`: Prisma 7 schema, generated ESM client, `pg` driver adapter, `migrate`/`generate` scripts (seed script moves to Phase 2, with real catalogue data)
+- [x] Baseline migration (e.g. `User` table only, to prove the pipeline)
 
 ### 1.3 API app (`apps/api`)
 
-- [ ] NestJS with `@nestjs/platform-fastify`, global prefix `/api/v1`
-- [ ] Typed config module: env validated with Zod at boot, fail fast
-- [ ] `PrismaModule` and `RedisModule` (ioredis) with graceful shutdown hooks
-- [ ] Pino logging (`nestjs-pino`): request ID / correlation ID, redaction of auth headers, cookies, passwords
-- [ ] Global exception filter: one stable error shape `{ error: { code, message, details?, requestId } }`, no stack traces in responses
-- [ ] Zod validation pipe that uses schemas from `packages/contracts`
-- [ ] `ObservabilityModule`: `GET /health/live`, `GET /health/ready` (DB + Redis checks)
-- [ ] OpenAPI (Swagger) served at `/api/docs` in non-production
-- [ ] Helmet, CORS allowlist from config
-- [ ] Jest unit setup; Testcontainers integration harness (Postgres + Redis) with a `health` integration test
+- [x] NestJS with `@nestjs/platform-fastify`, global prefix `/api/v1`
+- [x] Typed config module: env validated with Zod at boot, fail fast
+- [x] `PrismaModule` and `RedisModule` (ioredis) with graceful shutdown hooks
+- [x] Pino logging (`nestjs-pino`): request ID / correlation ID, redaction of auth headers, cookies, passwords
+- [x] Global exception filter: one stable error shape `{ error: { code, message, details?, requestId } }`, no stack traces in responses
+- [x] Zod validation through Nest 12's built-in `StandardSchemaValidationPipe` (`@Body({ schema })`), mapped to `VALIDATION_FAILED`
+- [x] `ObservabilityModule`: `GET /health/live`, `GET /health/ready` (DB + Redis checks)
+- [x] OpenAPI (Swagger) served at `/api/docs` in non-production
+- [x] Helmet, CORS allowlist from config
+- [x] Jest (ESM, ts-jest) unit setup; Testcontainers integration harness (Postgres + Redis) using Fastify `inject`, with health, error-envelope, request-ID, CORS and readiness-failure tests
 
 ### 1.4 Shared packages
 
-- [ ] `packages/contracts`: Zod schemas + inferred types; pagination and error-envelope schemas
-- [ ] `packages/shared`: non-domain utilities (money formatting, result types, ID helpers)
+- [x] `packages/contracts`: Zod schemas + inferred types; pagination and error-envelope schemas
+- [x] `packages/shared`: non-domain utilities (money formatting, result type, `withTimeout`); UUIDv7 IDs come from Prisma `@default(uuid(7))`
 
 ### 1.5 CI
 
-- [ ] GitHub Actions: install (cached pnpm), `format:check`, `lint`, `typecheck`, unit tests, integration tests (Testcontainers), `build`
-- [ ] Turborepo caching in CI
+- [x] GitHub Actions: install (cached pnpm), `format:check`, `lint`, `typecheck`, unit tests, integration tests (Testcontainers), `build`
+- [x] Turborepo caching in CI
 
 **Exit criteria:** `docker compose up -d && pnpm dev` serves the API; `/health/ready` reports green; Swagger loads; CI is green.
+
+> Verified locally under CI conditions (clean checkout, no `.env`). The GitHub workflow runs for real once the repo has a remote.
 
 ---
 
