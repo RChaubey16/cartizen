@@ -1,0 +1,22 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { createApp } from '../../src/app.factory.js';
+import { loadConfig } from '../../src/config/app-config.js';
+
+export const TEST_ALLOWED_ORIGIN = 'http://localhost:3000';
+
+/** Boots the real application against the Testcontainers database and Redis. */
+export async function createTestApp(
+  overrides: Record<string, string> = {},
+): Promise<NestFastifyApplication> {
+  const config = loadConfig({
+    ...process.env,
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    CORS_ORIGINS: TEST_ALLOWED_ORIGIN,
+    ...overrides,
+  });
+  const app = await createApp(config);
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  return app;
+}
