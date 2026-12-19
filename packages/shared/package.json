@@ -1,0 +1,32 @@
+{
+  "name": "@cartizen/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Non-domain utilities shared across Cartizen apps.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest"
+  },
+  "devDependencies": {
+    "@cartizen/config": "workspace:*",
+    "@jest/globals": "^30.5.2",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "~6.0.3"
+  }
+}
