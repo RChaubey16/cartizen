@@ -23,13 +23,22 @@ enum UserRole {
 }
 
 model User {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  email     String   @unique
-  role      UserRole @default(CUSTOMER)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Stored trimmed and lowercased by the application; unique.
+  email        String   @unique
+  /// Display name.
+  name         String
+  /// Argon2id hash (PHC string). Never returned by the API or logged.
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(CUSTOMER)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  reviews Review[]
+  reviews              Review[]
+  sessions             Session[]
+  addresses            Address[]
+  inventoryAdjustments InventoryAdjustment[]
+  auditLogs            AuditLog[]
 
   @@map("users")
 }
@@ -112,9 +121,10 @@ model ProductVariant {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  inventory Inventory?
-  images    ProductImage[]
+  product     Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory   Inventory?
+  images      ProductImage[]
+  adjustments InventoryAdjustment[]
 
   @@index([productId, isActive])
   @@map("product_variants")
@@ -172,4 +182,102 @@ model Review {
   @@index([productId, status, createdAt])
   @@index([userId])
   @@map("reviews")
+}
+
+// ─── Identity ───────────────────────────────────────────────────────────────
+
+/// A login session. The cookie carries a random token; only its SHA-256 hash is stored.
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  userAgent  String?  @map("user_agent")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Address {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  /// Optional nickname, e.g. "Home".
+  label         String?
+  recipientName String   @map("recipient_name")
+  phone         String
+  line1         String
+  line2         String?
+  city          String
+  state         String
+  postalCode    String   @map("postal_code")
+  /// ISO 3166-1 alpha-2.
+  country       String   @default("IN") @db.Char(2)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ─── Administration ─────────────────────────────────────────────────────────
+
+enum InventoryAdjustmentReason {
+  RESTOCK
+  CORRECTION
+  DAMAGE
+  RETURN
+  OTHER
+
+  @@map("inventory_adjustment_reason")
+}
+
+/// Append-only stock history (no updatedAt). delta is non-zero (CHECK in SQL).
+model InventoryAdjustment {
+  id            String                    @id @default(uuid(7)) @db.Uuid
+  variantId     String                    @map("variant_id") @db.Uuid
+  /// Null if the acting user was deleted.
+  actorId       String?                   @map("actor_id") @db.Uuid
+  delta         Int
+  quantityAfter Int                       @map("quantity_after")
+  reason        InventoryAdjustmentReason
+  note          String?
+  createdAt     DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  actor   User?          @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt])
+  @@index([actorId])
+  @@map("inventory_adjustments")
+}
+
+/// Append-only record of sensitive actions (no updatedAt). Never store secrets in metadata.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Null if the acting user was deleted.
+  actorId    String?  @map("actor_id") @db.Uuid
+  /// Dotted verb, e.g. "product.create".
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json     @default("{}")
+  requestId  String?  @map("request_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
