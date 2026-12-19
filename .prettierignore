@@ -6,3 +6,4 @@ build
 .turbo
 coverage
 docs/Cartizen_Technical_Architecture.md
+**/generated/
