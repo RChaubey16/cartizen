@@ -7,3 +7,9 @@ allowBuilds:
   '@prisma/engines': true
   prisma: true
   '@parcel/watcher': false
+  # Install telemetry (swagger-ui-dist): not needed.
+  '@scarf/scarf': false
+  # Optional native speed-ups for ssh2 (testcontainers → docker-modem): not needed.
+  cpu-features: false
+  ssh2: false
+  protobufjs: false
