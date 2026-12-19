@@ -150,19 +150,19 @@ phase starts.
 
 ### 3.1 Identity
 
-- [ ] `User` (`role: CUSTOMER | ADMIN`, unique email, `passwordHash`), `Session` model
-- [ ] Argon2id hashing (tuned parameters documented)
-- [ ] Register / login / logout; session cookie + CSRF protection for cookie-authenticated mutations
-- [ ] `AuthGuard`, `RolesGuard`, `@CurrentUser()`; ownership checks live in services, not only guards
-- [ ] Redis-backed rate limiting on login and registration
-- [ ] `UsersModule`: `GET/PATCH /me`, address book CRUD
-- [ ] Admin bootstrap via CLI/seed script (no public admin signup)
-- [ ] Tests: hashing, guard/role boundaries, session invalidation, rate limit
+- [x] `User` (`role: CUSTOMER | ADMIN`, unique email, `passwordHash`), `Session` model
+- [x] Argon2id hashing (tuned parameters documented: OWASP minimum, 19 MiB / t=2 / p=1)
+- [x] Register / login / logout; session cookie + CSRF protection for cookie-authenticated mutations (HMAC token per session in `x-csrf-token`, plus an Origin check)
+- [x] Global `AuthGuard` (closed by default, `@Public()` opt-out) with `@Roles()` and `@CurrentAuth()`; ownership checks live in services, not only guards
+- [x] Redis-backed rate limiting on login and registration
+- [x] `UsersModule`: `GET/PATCH /me`, password change, address book CRUD
+- [x] Admin bootstrap via CLI/seed script (no public admin signup)
+- [x] Tests: hashing, guard/role boundaries, session invalidation, rate limit
 
 ### 3.2 Administration
 
 - [ ] `AdminModule`: product/category CRUD, variants and images, status transitions
-- [ ] `InventoryAdjustment` model (actor, reason, delta, timestamp); adjustments applied atomically
+- [ ] `InventoryAdjustment` model (actor, reason, delta, timestamp); adjustments applied atomically (model added in 3.1)
 - [ ] `AuditLog` model for sensitive admin actions
 - [ ] Cache invalidation on catalogue writes
 - [ ] Image handling: URL-based for now; object storage (S3-compatible) noted as a follow-up
