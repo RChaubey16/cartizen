@@ -123,11 +123,24 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 
 ## Module map (apps/api/src/modules)
 
-- `catalog` → uses `inventory`, `reviews`, `search`. `CatalogService` is the public use-case facade (REST now, MCP in Phase 5).
-- `inventory`, `reviews` and `search` are leaf modules and never import `catalog`.
+- `catalog` → uses `inventory`, `reviews`, `search`, `audit`. `CatalogService` is the public use-case facade (REST now, MCP in Phase 5). `CategoryAdminService` / `ProductAdminService` own catalogue writes.
+- `inventory`, `reviews`, `search` and `audit` are leaf modules and never import `catalog` (`inventory` uses `audit`).
 - `search` reads catalogue and inventory tables directly. That is a deliberate read-model exception.
+- `identity` (sessions, passwords, `AuthGuard`) → `users` (`/me`, addresses) uses `identity`.
+- `admin` is transport only: `ADMIN`-only controllers over the catalog, inventory and audit services.
 - **Listable product** = `ACTIVE` with at least one active variant (`PUBLIC_PRODUCT_WHERE`). The same rule is in the search SQL.
 - **Cache:** product content and the category tree only. Stock and visibility are always read live. Call `ProductService.invalidate()` / `CategoryService.invalidate()` after writes.
+
+## Auth and admin conventions
+
+- **Closed by default.** The global `AuthGuard` requires a session on every route. Mark public routes `@Public()` and restrict roles with `@Roles('ADMIN')`.
+- Cookie-authenticated `POST/PUT/PATCH/DELETE` need the session's CSRF token in `x-csrf-token`. An Origin check also blocks cross-site writes, even on public routes.
+- Inject the caller with `@CurrentAuth()`, or `@CurrentActor()` (user + request id) in admin controllers.
+- Scope user-owned data by `userId` in the service query itself. A foreign id is `NOT_FOUND`, never `FORBIDDEN`.
+- Every admin write records `AuditService.record(tx, actor, …)` inside the same transaction as the change.
+- Stock changes only through `InventoryService` (atomic conditional update + `InventoryAdjustment` row). Never write `inventory` directly.
+- Products are archived, never deleted. Status changes follow `PRODUCT_STATUS_TRANSITIONS`.
+- Rate-limit sensitive public routes with `@RateLimit(...)`. Integration tests call `resetRedis(app)` in `beforeEach`.
 
 ## Database notes
 

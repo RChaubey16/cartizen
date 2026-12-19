@@ -144,7 +144,7 @@ phase starts.
 
 ---
 
-## Phase 3 — Identity and administration API
+## Phase 3 — Identity and administration API ✅
 
 **Goal:** customer accounts, and secure admin management of the catalogue and inventory.
 
@@ -161,11 +161,11 @@ phase starts.
 
 ### 3.2 Administration
 
-- [ ] `AdminModule`: product/category CRUD, variants and images, status transitions
-- [ ] `InventoryAdjustment` model (actor, reason, delta, timestamp); adjustments applied atomically (model added in 3.1)
-- [ ] `AuditLog` model for sensitive admin actions
-- [ ] Cache invalidation on catalogue writes
-- [ ] Image handling: URL-based for now; object storage (S3-compatible) noted as a follow-up
+- [x] `AdminModule`: product/category CRUD, variants and images, status transitions
+- [x] `InventoryAdjustment` model (actor, reason, delta, timestamp); adjustments applied atomically
+- [x] `AuditLog` model for sensitive admin actions
+- [x] Cache invalidation on catalogue writes
+- [x] Image handling: URL-based (https only) for now; object storage (S3-compatible) noted as a follow-up
 
 **Exit criteria:** non-admins get 403 on every admin endpoint (tested); an API test creates a product with variants and stock end to end, as an admin.
 
