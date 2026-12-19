@@ -3,3 +3,4 @@ export * from './common/error.js';
 export * from './common/money.js';
 export * from './common/pagination.js';
 export * from './health.js';
+export * from './identity/index.js';
