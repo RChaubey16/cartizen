@@ -15,6 +15,14 @@ import { Public } from '../identity/auth.decorators.js';
 export class VariantsController {
   constructor(private readonly catalog: CatalogService) {}
 
+  /**
+   * GET /variants/:variantId/inventory: returns live availability for one variant.
+   * Exact quantities are shown only when stock is low. Throws NOT_FOUND for unknown
+   * or unlisted variants.
+   *
+   * @param variantId - The variant id from the path.
+   * @returns The variant's availability.
+   */
   @Get(':variantId/inventory')
   @ApiOperation({
     summary: 'Live availability for a variant',

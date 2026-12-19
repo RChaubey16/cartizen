@@ -20,6 +20,12 @@ type CachedProduct = Omit<ProductDetail, 'inStock' | 'variants' | 'breadcrumbs'>
   variants: Omit<ProductVariant, 'availability' | 'quantityRemaining'>[];
 };
 
+/**
+ * Tells a UUID apart from a slug, so lookups can use the right column.
+ *
+ * @param value - A product id or slug from the URL.
+ * @returns True when the value is a UUID.
+ */
 const isUuid = (value: string) => z.uuid().safeParse(value).success;
 
 @Injectable()

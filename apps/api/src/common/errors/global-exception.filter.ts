@@ -8,6 +8,14 @@ import { toErrorResponse } from './error-response.js';
 export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(@InjectPinoLogger(GlobalExceptionFilter.name) private readonly logger: PinoLogger) {}
 
+  /**
+   * Sends the standard error envelope for any error thrown while handling an HTTP
+   * request, and logs 5xx errors with their request id. Non-HTTP contexts are rethrown.
+   *
+   * @param exception - Whatever was thrown.
+   * @param host - Nest's handle on the current request and response.
+   * @returns Nothing; the response is sent on the reply.
+   */
   catch(exception: unknown, host: ArgumentsHost): void {
     if (host.getType() !== 'http') {
       throw exception;

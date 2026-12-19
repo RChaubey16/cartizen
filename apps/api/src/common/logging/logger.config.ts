@@ -16,6 +16,14 @@ export const REDACTED_PATHS = [
   '*.refreshToken',
 ];
 
+/**
+ * Builds the Pino HTTP logger settings: shared request ids, redaction of secrets,
+ * log level by response status, no logs for health probes, and pretty output in
+ * development only.
+ *
+ * @param config - The validated application configuration.
+ * @returns The nestjs-pino module parameters.
+ */
 export function createLoggerParams(config: AppConfig): Params {
   const pretty = config.env.NODE_ENV === 'development';
   return {
@@ -38,6 +46,13 @@ export function createLoggerParams(config: AppConfig): Params {
   };
 }
 
+/**
+ * Detects health-check requests so they are not logged on every probe. Checks
+ * `originalUrl` because Fastify's middleware layer rewrites `url`.
+ *
+ * @param req - The incoming request.
+ * @returns True for `/health/*` requests.
+ */
 function isHealthProbe(req: { url?: string; originalUrl?: string }): boolean {
   return (req.originalUrl ?? req.url ?? '').startsWith('/health/');
 }

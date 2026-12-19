@@ -11,6 +11,9 @@ type RequestWithId = IncomingMessage & { id?: unknown };
  * Returns the request's correlation ID: a well-formed incoming `x-request-id`
  * header is reused (so IDs flow across services), otherwise a new UUID is made.
  * The ID is stored on the raw request so Fastify and the logger share it.
+ *
+ * @param req - The raw Node request.
+ * @returns The request id.
  */
 export function resolveRequestId(req: RequestWithId): string {
   if (typeof req.id === 'string' && req.id.length > 0) {

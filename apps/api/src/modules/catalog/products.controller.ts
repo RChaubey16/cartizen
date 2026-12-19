@@ -23,6 +23,12 @@ import { Public } from '../identity/auth.decorators.js';
 export class ProductsController {
   constructor(private readonly catalog: CatalogService) {}
 
+  /**
+   * GET /products: searches and lists listable products.
+   *
+   * @param query - Text, category, price and stock filters, sort and pagination.
+   * @returns One page of product summaries with the total count.
+   */
   @Get()
   @ApiOperation({
     summary: 'Search and list products',
@@ -38,6 +44,13 @@ export class ProductsController {
     return this.catalog.listProducts(query);
   }
 
+  /**
+   * GET /products/:product: returns one listable product with variants, options,
+   * images and live availability. Throws NOT_FOUND for unknown or unlisted products.
+   *
+   * @param product - The product id or slug from the path.
+   * @returns The product detail.
+   */
   @Get(':product')
   @ApiOperation({ summary: 'Get a product with variants, options, images and live availability' })
   @ApiParam({ name: 'product', description: 'Product id or slug' })
@@ -47,6 +60,14 @@ export class ProductsController {
     return this.catalog.getProduct(product);
   }
 
+  /**
+   * GET /products/:product/reviews: lists a product's approved reviews with a rating
+   * summary. Throws NOT_FOUND for unknown or unlisted products.
+   *
+   * @param product - The product id or slug from the path.
+   * @param query - Sort and pagination.
+   * @returns One page of reviews plus the rating summary.
+   */
   @Get(':product/reviews')
   @ApiOperation({ summary: 'List approved reviews for a product, with a rating summary' })
   @ApiParam({ name: 'product', description: 'Product id or slug' })

@@ -24,6 +24,15 @@ export class AuthGuard implements CanActivate {
     private readonly config: AppConfig,
   ) {}
 
+  /**
+   * Authenticates every request that isn't public. Throws UNAUTHORIZED without a
+   * live session, FORBIDDEN when a state-changing request lacks the session's CSRF
+   * token or the caller's role isn't allowed. On success the caller is attached to
+   * the request as `request.auth`.
+   *
+   * @param context - Nest's handle on the current request.
+   * @returns True when the request may proceed.
+   */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
     const targets = [context.getHandler(), context.getClass()];

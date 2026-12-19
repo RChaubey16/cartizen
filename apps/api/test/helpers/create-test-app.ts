@@ -4,7 +4,13 @@ import { loadConfig } from '../../src/config/app-config.js';
 
 export const TEST_ALLOWED_ORIGIN = 'http://localhost:3000';
 
-/** Boots the real application against the Testcontainers database and Redis. */
+/**
+ * Boots the real application against the Testcontainers database and Redis, with
+ * quiet logging and a fixed allowed origin.
+ *
+ * @param overrides - Environment variables to change for this app.
+ * @returns The initialised application, ready for `app.inject()`.
+ */
 export async function createTestApp(
   overrides: Record<string, string> = {},
 ): Promise<NestFastifyApplication> {

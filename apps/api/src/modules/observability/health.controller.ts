@@ -12,6 +12,11 @@ import { Public } from '../identity/auth.decorators.js';
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 
+  /**
+   * GET /health/live: liveness probe. Answers as long as the process is running.
+   *
+   * @returns Always `{ status: 'ok' }`.
+   */
   @Get('live')
   @ApiOperation({ summary: 'Liveness: the process is running' })
   @ApiResponse({ status: 200, standardSchema: HealthResponseSchema })
@@ -19,6 +24,13 @@ export class HealthController {
     return { status: 'ok' };
   }
 
+  /**
+   * GET /health/ready: readiness probe. Checks the database and Redis, and answers
+   * 503 when either is unreachable so the load balancer stops sending traffic.
+   *
+   * @param reply - The response, used to set the 503 status.
+   * @returns The overall status and the result of each check.
+   */
   @Get('ready')
   @ApiOperation({ summary: 'Readiness: database and Redis are reachable' })
   @ApiResponse({ status: 200, standardSchema: HealthResponseSchema })

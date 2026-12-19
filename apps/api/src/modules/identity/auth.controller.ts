@@ -20,6 +20,12 @@ import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 const FIFTEEN_MINUTES = 15 * 60;
 const ONE_HOUR = 60 * 60;
 
+/**
+ * Collects the client details stored with a new session.
+ *
+ * @param request - The incoming request.
+ * @returns The user agent and the client IP (proxy-aware).
+ */
 const clientOf = (request: FastifyRequest) => ({
   userAgent: request.headers['user-agent'],
   ipAddress: request.ip,
@@ -33,6 +39,15 @@ export class AuthController {
     private readonly config: AppConfig,
   ) {}
 
+  /**
+   * POST /auth/register: creates a customer account and signs it in by setting the
+   * session cookie. Rate-limited per IP. Throws CONFLICT when the email is taken.
+   *
+   * @param body - The validated email, password and name.
+   * @param request - The incoming request, for the session's user agent and IP.
+   * @param reply - The response, to set the session cookie on.
+   * @returns The new user and the CSRF token for later requests.
+   */
   @Public()
   @Post('register')
   @HttpCode(201)
@@ -53,6 +68,15 @@ export class AuthController {
     return { user, csrfToken: session.csrfToken };
   }
 
+  /**
+   * POST /auth/login: signs in and sets the session cookie. Rate-limited per IP and
+   * per email. Throws UNAUTHORIZED for a wrong email or password.
+   *
+   * @param body - The validated email and password.
+   * @param request - The incoming request, for the session's user agent and IP.
+   * @param reply - The response, to set the session cookie on.
+   * @returns The user and the CSRF token for later requests.
+   */
   @Public()
   @Post('login')
   @HttpCode(200)
@@ -76,6 +100,13 @@ export class AuthController {
     return { user, csrfToken: session.csrfToken };
   }
 
+  /**
+   * POST /auth/logout: ends the current session and clears the cookie.
+   *
+   * @param auth - The signed-in caller.
+   * @param reply - The response, to clear the session cookie on.
+   * @returns Resolves once the session is revoked.
+   */
   @Post('logout')
   @HttpCode(204)
   @ApiOperation({ summary: 'Sign out of the current session' })
@@ -89,6 +120,13 @@ export class AuthController {
     clearSessionCookie(reply, this.config);
   }
 
+  /**
+   * GET /auth/session: returns the signed-in user and the CSRF token, so a client
+   * can restore its state after a page reload.
+   *
+   * @param auth - The signed-in caller.
+   * @returns The user and the CSRF token.
+   */
   @Get('session')
   @ApiOperation({
     summary: 'Current user and CSRF token',

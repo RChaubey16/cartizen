@@ -69,10 +69,16 @@ chore(config): add shared eslint flat config
 - Schema changes go through Prisma migrations, never hand-edited databases.
 - Keep components accessible (semantic HTML, keyboard support) with loading, empty and error states.
 
-## Service method documentation (MANDATORY)
+## Function and method documentation (MANDATORY)
 
-Every method in a service class (`*.service.ts`) gets a doc comment in exactly this format. That
-includes public, private and lifecycle methods such as `onModuleInit`.
+Every function and method gets a doc comment in exactly this format, so anyone can tell what it does
+without reading its body. That covers every package and app:
+
+- service methods, including private and lifecycle methods such as `onModuleInit`
+- controller handlers (name the route, e.g. "GET /me/addresses: …")
+- standalone helpers, mappers and factories, including top-level `const fn = () => …` helpers
+- other class methods and getters (guards, filters, exceptions, `forRoot`)
+- decorator factories, CLI and seed scripts, and test helpers under `apps/api/test/`
 
 ```ts
 /**
@@ -86,17 +92,21 @@ async getUserById(userId: string): Promise<User> {
 }
 ```
 
-- **Description first:** what the method does, in one or more sentences. Include the errors it throws
+- **Description first:** what the function does, in one or more sentences. Include the errors it throws
   (e.g. "Throws NOT_FOUND when the product is not public.") and any important behaviour (caching,
   side effects, what is never cached).
 - **Then a blank ` *` line.**
 - **One `@param name - Description.` per parameter,** in signature order. Leave it out when there are
   no parameters. Rest parameters use the bare name (`@param keys - …`).
 - **Always exactly one `@returns`.** For `Promise<void>`, say when it resolves
-  (e.g. "Resolves once the cache entry is deleted.").
-- **Dependency-injection-only constructors are exempt.**
-- **Keep comments in sync:** update the comment in the same change as the method.
-- **Enforced by lint:** `eslint-plugin-jsdoc` runs on `**/*.service.ts` in `apps/api` (see its `eslint.config.js`).
+  (e.g. "Resolves once the cache entry is deleted."). For a plain `void`, say what it did instead
+  (e.g. "Nothing; the routes are registered on the app.").
+- **Exempt:** dependency-injection-only constructors, callbacks passed inline (e.g. to `map` or
+  `$transaction`), and spec files (`*.spec.ts`, `*.int-spec.ts`).
+- **Keep comments in sync:** update the comment in the same change as the function.
+- **Enforced by lint:** the shared ESLint config (`packages/config/eslint/base.js`) runs
+  `eslint-plugin-jsdoc` on every `.ts`/`.js` file in every package, so CI fails on a missing or
+  malformed comment.
 
 ## Testing expectations
 

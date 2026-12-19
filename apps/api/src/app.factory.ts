@@ -14,8 +14,13 @@ import type { AppConfig } from './config/app-config.js';
 const BODY_LIMIT_BYTES = 1_048_576; // 1 MiB
 
 /**
- * Builds the fully configured application. Used by main.ts and by integration
- * tests, so tests exercise the real HTTP setup.
+ * Builds the fully configured application: Fastify with request ids and proxy trust,
+ * the `/api/v1` prefix, security headers, CORS, cookies, the Origin check and (outside
+ * production) Swagger. Used by main.ts and by integration tests, so tests exercise the
+ * real HTTP setup.
+ *
+ * @param config - The validated application configuration.
+ * @returns The initialised-but-not-listening Nest application.
  */
 export async function createApp(config: AppConfig): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({

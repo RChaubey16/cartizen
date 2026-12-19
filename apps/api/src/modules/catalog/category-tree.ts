@@ -13,6 +13,10 @@ export type CategoryRow = {
  * Builds the nested category tree. Siblings are ordered by sortOrder, then name.
  * productCount includes products in all descendant categories. Rows that are
  * unreachable from a root (orphans or cycles) are left out.
+ *
+ * @param rows - Every category, flat.
+ * @param directProductCounts - Listable products per category, not counting subcategories.
+ * @returns The root categories, each with its children nested.
  */
 export function buildCategoryTree(
   rows: readonly CategoryRow[],
@@ -62,17 +66,33 @@ export class CategoryIndex {
     roots.forEach((root) => visit(root, null));
   }
 
-  /** Finds a category by id or slug. */
+  /**
+   * Finds a category by id or slug.
+   *
+   * @param idOrSlug - A category id or slug.
+   * @returns The category node, or undefined when there is no match.
+   */
   find(idOrSlug: string): CategoryNode | undefined {
     return this.byId.get(idOrSlug) ?? this.bySlug.get(idOrSlug);
   }
 
-  /** The category's id plus the ids of all its descendants. */
+  /**
+   * Collects a category's id plus the ids of all its descendants, so filtering by a
+   * parent category also matches products in its subcategories.
+   *
+   * @param node - The category to start from.
+   * @returns The ids, the category's own first.
+   */
   descendantIds(node: CategoryNode): string[] {
     return [node.id, ...node.children.flatMap((child) => this.descendantIds(child))];
   }
 
-  /** Path from the root down to the category; empty if it is unknown. */
+  /**
+   * Builds the path from the root down to a category, for breadcrumb navigation.
+   *
+   * @param categoryId - The category id.
+   * @returns The path, root first; empty if the category is unknown.
+   */
   breadcrumbs(categoryId: string): CategoryRef[] {
     const path: CategoryRef[] = [];
     let current = this.byId.get(categoryId);

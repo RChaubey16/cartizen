@@ -19,6 +19,11 @@ import { Public } from '../identity/auth.decorators.js';
 export class CategoriesController {
   constructor(private readonly catalog: CatalogService) {}
 
+  /**
+   * GET /categories: returns the whole category tree with product counts.
+   *
+   * @returns The root categories with their children nested.
+   */
   @Get()
   @ApiOperation({ summary: 'Category tree with product counts' })
   @ApiResponse({ status: 200, standardSchema: CategoryTreeResponseSchema })
@@ -26,6 +31,14 @@ export class CategoriesController {
     return this.catalog.getCategoryTree();
   }
 
+  /**
+   * GET /categories/:category/products: lists listable products in a category and
+   * its subcategories. Throws NOT_FOUND for an unknown category.
+   *
+   * @param category - The category id or slug from the path.
+   * @param query - The same filters, sort and pagination as GET /products.
+   * @returns One page of product summaries.
+   */
   @Get(':category/products')
   @ApiOperation({
     summary: 'List products in a category and its subcategories',

@@ -26,6 +26,13 @@ const InputSchema = z.object({
   ADMIN_PASSWORD: PasswordSchema.optional(),
 });
 
+/**
+ * Creates the admin account, or promotes an existing user to ADMIN (signing them
+ * out everywhere), and records the action in the audit log. Throws with a list of
+ * invalid variables when the input is wrong.
+ *
+ * @returns Resolves once the account is saved and the database connection is closed.
+ */
 async function main(): Promise<void> {
   const rootEnv = resolve(process.cwd(), '../../.env');
   if (process.env.NODE_ENV !== 'production' && existsSync(rootEnv)) {

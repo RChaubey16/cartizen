@@ -55,6 +55,11 @@ export class AdminCatalogController {
 
   // ─── Categories ───────────────────────────────────────────────────────────
 
+  /**
+   * GET /admin/categories: lists every category flat, including empty ones.
+   *
+   * @returns All categories.
+   */
   @Get('categories')
   @ApiOperation({ summary: 'All categories as a flat list, including empty ones' })
   @ApiResponse({ status: 200, standardSchema: AdminCategoryListResponseSchema })
@@ -63,6 +68,13 @@ export class AdminCatalogController {
     return { items: await this.categories.list() };
   }
 
+  /**
+   * POST /admin/categories: creates a category.
+   *
+   * @param body - The validated category.
+   * @param actor - The admin, for the audit log.
+   * @returns The new category.
+   */
   @Post('categories')
   @HttpCode(201)
   @ApiOperation({ summary: 'Create a category' })
@@ -75,6 +87,14 @@ export class AdminCatalogController {
     return this.categories.create(body, actor);
   }
 
+  /**
+   * PATCH /admin/categories/:categoryId: updates or moves a category.
+   *
+   * @param categoryId - The category id from the path.
+   * @param body - The validated fields to change.
+   * @param actor - The admin, for the audit log.
+   * @returns The updated category.
+   */
   @Patch('categories/:categoryId')
   @ApiOperation({ summary: 'Update or move a category' })
   @ApiResponse({ status: 200, standardSchema: AdminCategorySchema })
@@ -87,6 +107,13 @@ export class AdminCatalogController {
     return this.categories.update(categoryId, body, actor);
   }
 
+  /**
+   * DELETE /admin/categories/:categoryId: deletes an empty category.
+   *
+   * @param categoryId - The category id from the path.
+   * @param actor - The admin, for the audit log.
+   * @returns Resolves once the category is deleted.
+   */
   @Delete('categories/:categoryId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete an empty category' })
@@ -101,6 +128,12 @@ export class AdminCatalogController {
 
   // ─── Products ─────────────────────────────────────────────────────────────
 
+  /**
+   * GET /admin/products: lists products in every status, with search and filters.
+   *
+   * @param query - Text, status and category filters, and pagination.
+   * @returns One page of product summaries.
+   */
   @Get('products')
   @ApiOperation({ summary: 'Products in every status, most recently updated first' })
   @ApiResponse({ status: 200, standardSchema: AdminProductListResponseSchema })
@@ -111,6 +144,14 @@ export class AdminCatalogController {
     return this.products.list(query);
   }
 
+  /**
+   * POST /admin/products: creates a DRAFT product with its variants, starting stock
+   * and images.
+   *
+   * @param body - The validated product.
+   * @param actor - The admin, for the audit log.
+   * @returns The new product.
+   */
   @Post('products')
   @HttpCode(201)
   @ApiOperation({
@@ -125,6 +166,13 @@ export class AdminCatalogController {
     return this.products.create(body, actor);
   }
 
+  /**
+   * GET /admin/products/:productId: returns a product in any status, with all
+   * variants, stock and images.
+   *
+   * @param productId - The product id from the path.
+   * @returns The full admin view of the product.
+   */
   @Get('products/:productId')
   @ApiOperation({ summary: 'A product in any status, with variants, stock and images' })
   @ApiResponse({ status: 200, standardSchema: AdminProductSchema })
@@ -133,6 +181,14 @@ export class AdminCatalogController {
     return this.products.get(productId);
   }
 
+  /**
+   * PATCH /admin/products/:productId: updates product details (not its status).
+   *
+   * @param productId - The product id from the path.
+   * @param body - The validated fields to change.
+   * @param actor - The admin, for the audit log.
+   * @returns The updated product.
+   */
   @Patch('products/:productId')
   @ApiOperation({ summary: 'Update product details' })
   @ApiResponse({ status: 200, standardSchema: AdminProductSchema })
@@ -145,6 +201,14 @@ export class AdminCatalogController {
     return this.products.update(productId, body, actor);
   }
 
+  /**
+   * POST /admin/products/:productId/status: publishes, unpublishes or archives a product.
+   *
+   * @param productId - The product id from the path.
+   * @param body - The target status.
+   * @param actor - The admin, for the audit log.
+   * @returns The product after the change.
+   */
   @Post('products/:productId/status')
   @HttpCode(200)
   @ApiOperation({
@@ -164,6 +228,14 @@ export class AdminCatalogController {
 
   // ─── Variants ─────────────────────────────────────────────────────────────
 
+  /**
+   * POST /admin/products/:productId/variants: adds a variant with starting stock.
+   *
+   * @param productId - The product id from the path.
+   * @param body - The validated variant.
+   * @param actor - The admin, for the audit log.
+   * @returns The new variant.
+   */
   @Post('products/:productId/variants')
   @HttpCode(201)
   @ApiOperation({ summary: 'Add a variant with starting stock' })
@@ -177,6 +249,14 @@ export class AdminCatalogController {
     return this.products.addVariant(productId, body, actor);
   }
 
+  /**
+   * PATCH /admin/variants/:variantId: updates a variant's details, price or active flag.
+   *
+   * @param variantId - The variant id from the path.
+   * @param body - The validated fields to change.
+   * @param actor - The admin, for the audit log.
+   * @returns The updated variant.
+   */
   @Patch('variants/:variantId')
   @ApiOperation({
     summary: 'Update a variant',
@@ -194,6 +274,14 @@ export class AdminCatalogController {
 
   // ─── Images ───────────────────────────────────────────────────────────────
 
+  /**
+   * POST /admin/products/:productId/images: adds an image by https URL.
+   *
+   * @param productId - The product id from the path.
+   * @param body - The validated image.
+   * @param actor - The admin, for the audit log.
+   * @returns The new image.
+   */
   @Post('products/:productId/images')
   @HttpCode(201)
   @ApiOperation({ summary: 'Add an image by https URL' })
@@ -207,6 +295,14 @@ export class AdminCatalogController {
     return this.products.addImage(productId, body, actor);
   }
 
+  /**
+   * PATCH /admin/images/:imageId: updates an image.
+   *
+   * @param imageId - The image id from the path.
+   * @param body - The validated fields to change.
+   * @param actor - The admin, for the audit log.
+   * @returns The updated image.
+   */
   @Patch('images/:imageId')
   @ApiOperation({ summary: 'Update an image' })
   @ApiResponse({ status: 200, standardSchema: AdminImageSchema })
@@ -219,6 +315,13 @@ export class AdminCatalogController {
     return this.products.updateImage(imageId, body, actor);
   }
 
+  /**
+   * DELETE /admin/images/:imageId: deletes an image.
+   *
+   * @param imageId - The image id from the path.
+   * @param actor - The admin, for the audit log.
+   * @returns Resolves once the image is deleted.
+   */
   @Delete('images/:imageId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete an image' })

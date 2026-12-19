@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 export const MAX_ADDRESSES_PER_USER = 20;
 
+/**
+ * Builds a required, trimmed text field for address schemas.
+ *
+ * @param max - The maximum length.
+ * @returns A schema for non-empty trimmed text up to `max` characters.
+ */
 const text = (max: number) => z.string().trim().min(1).max(max);
 
 const addressFields = {

@@ -155,6 +155,12 @@ export class AddressService {
   }
 }
 
+/**
+ * Maps an address row to its public shape, without the owner's user id.
+ *
+ * @param row - The address row.
+ * @returns The address as returned by the API.
+ */
 function toAddress(row: AddressRow): Address {
   return {
     id: row.id,

@@ -4,9 +4,11 @@ import type { ErrorDetail } from '@cartizen/contracts';
 import { AppException } from '../errors/app.exception.js';
 
 /**
- * Global validation pipe. Validates any parameter declared with a schema, e.g.
- * `@Body({ schema: CreateProductSchema })`, and converts issues into the
+ * Creates the global validation pipe. It validates any parameter declared with a
+ * schema, e.g. `@Body({ schema: CreateProductSchema })`, and converts issues into the
  * standard VALIDATION_FAILED error.
+ *
+ * @returns The configured pipe.
  */
 export function createValidationPipe(): StandardSchemaValidationPipe {
   return new StandardSchemaValidationPipe({
@@ -14,6 +16,13 @@ export function createValidationPipe(): StandardSchemaValidationPipe {
   });
 }
 
+/**
+ * Converts one schema issue into an error detail with a dotted field path
+ * (e.g. `variants.0.sku`).
+ *
+ * @param issue - The Standard Schema validation issue.
+ * @returns The client-facing detail; the path is omitted for whole-object issues.
+ */
 export function toErrorDetail(issue: StandardSchemaV1.Issue): ErrorDetail {
   const path = (issue.path ?? [])
     .map((segment) => (typeof segment === 'object' ? segment.key : segment))

@@ -15,6 +15,12 @@ type VariantRow = AdminProductRow['variants'][number];
 type ImageRow = AdminProductRow['images'][number];
 type CategoryRow = Prisma.CategoryGetPayload<object>;
 
+/**
+ * Maps a variant row to its admin shape, with price as money and current stock.
+ *
+ * @param row - The variant with its inventory row.
+ * @returns The variant as returned by the admin API.
+ */
 export function toAdminVariant(row: VariantRow): AdminVariant {
   return {
     id: row.id,
@@ -28,6 +34,12 @@ export function toAdminVariant(row: VariantRow): AdminVariant {
   };
 }
 
+/**
+ * Maps an image row to its admin shape.
+ *
+ * @param row - The image row.
+ * @returns The image as returned by the admin API.
+ */
 export function toAdminImage(row: ImageRow): AdminImage {
   return {
     id: row.id,
@@ -38,6 +50,12 @@ export function toAdminImage(row: ImageRow): AdminImage {
   };
 }
 
+/**
+ * Maps a product row, loaded with ADMIN_PRODUCT_INCLUDE, to its full admin shape.
+ *
+ * @param row - The product with category, variants (and stock) and images.
+ * @returns The product as returned by the admin API.
+ */
 export function toAdminProduct(row: AdminProductRow): AdminProduct {
   return {
     id: row.id,
@@ -54,6 +72,12 @@ export function toAdminProduct(row: AdminProductRow): AdminProduct {
   };
 }
 
+/**
+ * Maps a category row to its admin shape.
+ *
+ * @param row - The category row.
+ * @returns The category as returned by the admin API.
+ */
 export function toAdminCategory(row: CategoryRow): AdminCategory {
   return {
     id: row.id,
@@ -69,7 +93,11 @@ export function toAdminCategory(row: CategoryRow): AdminCategory {
 
 /**
  * Turns a unique-constraint violation that slipped past the pre-checks (e.g. a
- * concurrent insert) into CONFLICT; rethrows anything else.
+ * concurrent insert) into CONFLICT; rethrows anything else unchanged.
+ *
+ * @param error - The error raised by the write.
+ * @param message - The client-safe CONFLICT message.
+ * @returns Never; it always throws.
  */
 export function rethrowUniqueViolation(error: unknown, message: string): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

@@ -24,6 +24,13 @@ if (!databaseUrl) {
 
 // ─── Deterministic randomness ────────────────────────────────────────────────
 
+/**
+ * Creates a small seeded pseudo-random generator (mulberry32), so every seed run
+ * produces the same catalogue.
+ *
+ * @param seed - The starting state.
+ * @returns A function returning numbers in [0, 1).
+ */
 function mulberry32(seed: number): () => number {
   let state = seed;
   return () => {
@@ -35,8 +42,27 @@ function mulberry32(seed: number): () => number {
 }
 
 const random = mulberry32(20_261_219);
+/**
+ * Picks a whole number between two bounds using the seeded generator.
+ *
+ * @param min - The lowest value, inclusive.
+ * @param max - The highest value, inclusive.
+ * @returns A random integer in [min, max].
+ */
 const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+/**
+ * Picks one item at random using the seeded generator.
+ *
+ * @param items - A non-empty list to choose from.
+ * @returns One of the items.
+ */
 const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)] as T;
+/**
+ * Rolls a weighted coin using the seeded generator.
+ *
+ * @param probability - The chance of true, from 0 to 1.
+ * @returns True with the given probability.
+ */
 const chance = (probability: number) => random() < probability;
 
 // ─── Catalogue definition ────────────────────────────────────────────────────
@@ -377,6 +403,12 @@ const REVIEW_TEXT: Record<number, { titles: string[]; bodies: string[] }> = {
 
 // ─── Builders ────────────────────────────────────────────────────────────────
 
+/**
+ * Turns a seed product name into a URL slug, dropping apostrophes.
+ *
+ * @param value - The product name.
+ * @returns The kebab-case slug.
+ */
 const slugify = (value: string) =>
   value
     .toLowerCase()
@@ -384,6 +416,12 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+/**
+ * Abbreviates a name for use in a SKU: the first three letters of each word, uppercased.
+ *
+ * @param value - A product name or option value.
+ * @returns The SKU fragment, e.g. "Trail Runner" → "TRARUN".
+ */
 const skuPart = (value: string) =>
   slugify(value)
     .split('-')
@@ -393,6 +431,14 @@ const skuPart = (value: string) =>
 
 type VariantInput = { name: string; attributes: Record<string, string>; priceMinor: number };
 
+/**
+ * Generates a product's variants from its category's scheme (color and size, color
+ * only, or capacity). Prices end in 99 rupees; bigger capacities cost more.
+ *
+ * @param scheme - Which options the category's products vary by.
+ * @param basePriceMinor - The product's base price in paise.
+ * @returns The variants to create, with names, attributes and prices.
+ */
 function buildVariants(scheme: VariantScheme, basePriceMinor: number): VariantInput[] {
   // Prices end in 9 rupees, e.g. ₹1,499.00.
   const price = (rupees: number) => (Math.round(rupees / 100) * 100 - 1) * 100;
@@ -434,6 +480,12 @@ function buildVariants(scheme: VariantScheme, basePriceMinor: number): VariantIn
   }
 }
 
+/**
+ * Picks a realistic stock level: about 15% sold out, 15% low stock, the rest
+ * well stocked.
+ *
+ * @returns Units in stock.
+ */
 function stockQuantity(): number {
   const roll = random();
   if (roll < 0.15) return 0; // sold out
@@ -441,6 +493,12 @@ function stockQuantity(): number {
   return int(10, 120);
 }
 
+/**
+ * Picks a product status: mostly ACTIVE, with a few drafts and archived products
+ * so the storefront's visibility rules can be seen working.
+ *
+ * @returns The product's status.
+ */
 function productStatus(): 'ACTIVE' | 'DRAFT' | 'ARCHIVED' {
   const roll = random();
   if (roll < 0.05) return 'DRAFT';
@@ -448,6 +506,13 @@ function productStatus(): 'ACTIVE' | 'DRAFT' | 'ARCHIVED' {
   return 'ACTIVE';
 }
 
+/**
+ * Generates up to 12 reviews with a realistic rating mix, mostly approved, dated
+ * after the product was created.
+ *
+ * @param productCreatedAt - When the product was created.
+ * @returns The reviews to create; sometimes none.
+ */
 function buildReviews(productCreatedAt: Date): Prisma.ReviewCreateWithoutProductInput[] {
   const count = chance(0.15) ? 0 : int(1, 12);
   return Array.from({ length: count }, () => {
@@ -468,6 +533,13 @@ function buildReviews(productCreatedAt: Date): Prisma.ReviewCreateWithoutProduct
 
 // ─── Seed ────────────────────────────────────────────────────────────────────
 
+/**
+ * Replaces the catalogue (categories, products, variants, stock, images, reviews
+ * and stock history) with the deterministic seed data, then prints the counts.
+ * Users, sessions and audit logs are left alone.
+ *
+ * @returns Resolves once the data is written and the connection is closed.
+ */
 async function main(): Promise<void> {
   const db = createPrismaClient({ connectionString: databaseUrl as string });
   const counts = { categories: 0, products: 0, variants: 0, images: 0, reviews: 0 };

@@ -1,10 +1,10 @@
 /**
- * Shared Jest config for ESM TypeScript packages.
+ * Builds the shared Jest config for ESM TypeScript packages.
  * Run Jest with NODE_OPTIONS="--experimental-vm-modules --disable-warning=ExperimentalWarning".
  * Tests import globals explicitly: `import { describe, it, expect } from '@jest/globals'`.
  *
- * @param {{ testMatch?: string[] }} [overrides]
- * @returns {import('jest').Config}
+ * @param overrides - Settings to replace, e.g. `testMatch` for integration tests.
+ * @returns The Jest configuration.
  */
 export function createJestConfig(overrides = {}) {
   return {

@@ -10,7 +10,12 @@ export const PaginationQuerySchema = z.object({
 });
 export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
 
-/** Builds the standard paginated response shape for a given item schema. */
+/**
+ * Builds the standard paginated response shape for a given item schema.
+ *
+ * @param item - The schema of one item in the page.
+ * @returns A schema for `{ items, page, pageSize, total }`.
+ */
 export function paginatedResponseSchema<T extends z.ZodType>(item: T) {
   return z.object({
     items: z.array(item),

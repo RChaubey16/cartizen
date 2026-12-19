@@ -9,6 +9,9 @@ export type AvailabilityView = { availability: Availability; quantityRemaining: 
  * Maps a stock level to what customers and agents may see. Exact quantities are
  * shown only when stock is low, so competitors can't scrape full stock levels.
  * A variant with no inventory row has zero stock.
+ *
+ * @param quantity - Units available, or null/undefined when there is no inventory row.
+ * @returns The availability label and, for low stock only, the units remaining.
  */
 export function toAvailability(quantity: number | null | undefined): AvailabilityView {
   const units = quantity ?? 0;

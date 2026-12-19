@@ -11,7 +11,12 @@ const DESCRIPTIONS: Record<number, string> = {
   429: 'Rate limited',
 };
 
-/** Documents the standard error envelope for the given status codes. */
+/**
+ * Documents the standard error envelope for the given status codes in OpenAPI.
+ *
+ * @param statuses - The error statuses the route can return, e.g. 400, 404.
+ * @returns A decorator for a route method or controller.
+ */
 export function ApiErrorResponses(...statuses: number[]): MethodDecorator & ClassDecorator {
   return applyDecorators(
     ...statuses.map((status) =>

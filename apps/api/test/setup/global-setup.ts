@@ -14,6 +14,8 @@ const databasePackageDir = resolve(process.cwd(), '../../packages/database');
 /**
  * Starts disposable Postgres and Redis containers once per test run and applies
  * migrations. Workers inherit the connection URLs through process.env.
+ *
+ * @returns Resolves once both containers are up and the schema is migrated.
  */
 export default async function globalSetup(): Promise<void> {
   const [postgres, redis] = await Promise.all([

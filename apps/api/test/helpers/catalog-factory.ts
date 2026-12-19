@@ -1,8 +1,21 @@
 import type { PrismaClient } from '@cartizen/database';
 
 let sequence = 0;
+/**
+ * Hands out increasing numbers so generated SKUs and slugs never collide.
+ *
+ * @returns The next number in the sequence.
+ */
 const next = () => ++sequence;
 
+/**
+ * Inserts a category directly in the database. The slug defaults to the name in
+ * kebab case.
+ *
+ * @param prisma - The test database client.
+ * @param data - The category's name and optional slug, parent and sort order.
+ * @returns The created category row.
+ */
 export async function createCategory(
   prisma: PrismaClient,
   data: { name: string; slug?: string; parentId?: string; sortOrder?: number },
@@ -33,6 +46,14 @@ export type ReviewSpec = {
   createdAt?: Date;
 };
 
+/**
+ * Inserts a product directly in the database, with variants, stock, images and
+ * reviews. Defaults give an ACTIVE product with one in-stock variant.
+ *
+ * @param prisma - The test database client.
+ * @param spec - The product fields plus optional variants, image count and reviews.
+ * @returns The created product with its variants.
+ */
 export async function createProduct(
   prisma: PrismaClient,
   spec: {

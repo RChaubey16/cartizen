@@ -23,7 +23,12 @@ declare module 'fastify' {
 
 type UserRecord = { id: string; email: string; name: string; role: UserRole; createdAt: Date };
 
-/** Maps a user row to its public shape. Never includes the password hash. */
+/**
+ * Maps a user row to its public shape. Never includes the password hash.
+ *
+ * @param user - The user row.
+ * @returns The user as returned by the API.
+ */
 export function toCurrentUser(user: UserRecord): CurrentUser {
   return {
     id: user.id,

@@ -5,10 +5,13 @@ import { toErrorResponse } from '../errors/error-response.js';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Rejects state-changing browser requests from origins that aren't allowed.
- * Browsers always send `Origin` on cross-site POST/PATCH/DELETE, so this blocks
- * CSRF-style requests even on public routes such as login. Requests without an
- * Origin header (curl, server-to-server) are not browser CSRF and pass through.
+ * Builds a hook that rejects state-changing browser requests from origins that
+ * aren't allowed. Browsers always send `Origin` on cross-site POST/PATCH/DELETE, so
+ * this blocks CSRF-style requests even on public routes such as login. Requests
+ * without an Origin header (curl, server-to-server) are not browser CSRF and pass through.
+ *
+ * @param allowedOrigins - The configured CORS origins; the API's own origin is always allowed.
+ * @returns A Fastify onRequest hook that replies 403 to disallowed origins.
  */
 export function createOriginCheck(allowedOrigins: readonly string[]) {
   const allowed = new Set(allowedOrigins);

@@ -20,6 +20,13 @@ import { UsersModule } from './modules/users/users.module.js';
 
 @Module({})
 export class AppModule {
+  /**
+   * Assembles the root module: infrastructure, every domain module, and the global
+   * error filter, validation pipe and guards (rate limit first, then auth).
+   *
+   * @param config - The validated application configuration.
+   * @returns The root dynamic module.
+   */
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: AppModule,

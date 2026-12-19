@@ -16,13 +16,23 @@ export type TestSession = {
 
 let counter = 0;
 
-/** A unique email per call, so tests don't collide. */
+/**
+ * Makes an email address that is unique within the test run, so tests don't collide.
+ *
+ * @param prefix - The local-part prefix, e.g. "admin".
+ * @returns An @example.com address.
+ */
 export function uniqueEmail(prefix = 'user'): string {
   counter += 1;
   return `${prefix}-${Date.now()}-${counter}@example.com`;
 }
 
-/** Reads the session cookie value from a response's Set-Cookie header. */
+/**
+ * Reads the session cookie value from a response's Set-Cookie header.
+ *
+ * @param setCookie - The Set-Cookie header (one value or several).
+ * @returns The session token, or undefined if the cookie was not set.
+ */
 export function sessionCookieFrom(setCookie: string | string[] | undefined): string | undefined {
   const headers = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
   for (const header of headers) {
@@ -32,7 +42,14 @@ export function sessionCookieFrom(setCookie: string | string[] | undefined): str
   return undefined;
 }
 
-/** Registers a customer through the API and returns its session. */
+/**
+ * Registers a customer through the real API and returns a ready-to-use session.
+ * Throws if registration fails.
+ *
+ * @param app - The test application.
+ * @param options - Optional email, name and password; sensible defaults otherwise.
+ * @returns The user id, email, cookie, CSRF token and headers for authenticated requests.
+ */
 export async function registerUser(
   app: NestFastifyApplication,
   options: { email?: string; name?: string; password?: string } = {},
@@ -63,7 +80,13 @@ export async function registerUser(
   };
 }
 
-/** Registers a user, promotes it to ADMIN in the database and returns its session. */
+/**
+ * Registers a user through the API, then promotes it to ADMIN directly in the database.
+ *
+ * @param app - The test application.
+ * @param prisma - The test database client.
+ * @returns The admin's session.
+ */
 export async function registerAdmin(
   app: NestFastifyApplication,
   prisma: PrismaClient,

@@ -33,6 +33,15 @@ export class AdminOperationsController {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * POST /admin/variants/:variantId/inventory-adjustments: adds or removes stock
+   * atomically. Answers 409 when stock would go below zero.
+   *
+   * @param variantId - The variant id from the path.
+   * @param body - The signed change, reason and optional note.
+   * @param actor - The admin, recorded on the adjustment and in the audit log.
+   * @returns The recorded adjustment.
+   */
   @Post('variants/:variantId/inventory-adjustments')
   @HttpCode(201)
   @ApiOperation({
@@ -50,6 +59,14 @@ export class AdminOperationsController {
     return this.inventory.adjust(variantId, body, actor);
   }
 
+  /**
+   * GET /admin/variants/:variantId/inventory-adjustments: returns a variant's stock
+   * history, newest first.
+   *
+   * @param variantId - The variant id from the path.
+   * @param query - Pagination.
+   * @returns One page of adjustments.
+   */
   @Get('variants/:variantId/inventory-adjustments')
   @ApiOperation({ summary: "A variant's stock history, newest first" })
   @ApiResponse({ status: 200, standardSchema: InventoryAdjustmentListResponseSchema })
@@ -61,6 +78,12 @@ export class AdminOperationsController {
     return this.inventory.listAdjustments(variantId, query);
   }
 
+  /**
+   * GET /admin/audit-logs: lists audit entries, newest first.
+   *
+   * @param query - Entity and actor filters, and pagination.
+   * @returns One page of audit entries.
+   */
   @Get('audit-logs')
   @ApiOperation({ summary: 'Audit log of sensitive actions, newest first' })
   @ApiResponse({ status: 200, standardSchema: AuditLogListResponseSchema })

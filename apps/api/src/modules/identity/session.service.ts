@@ -28,6 +28,12 @@ const TOKEN_BYTES = 32;
 /** base64url of 32 bytes. Anything else is rejected without a database lookup. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const CACHE_TTL_SECONDS = 300;
+/**
+ * Builds the Redis key that caches a session lookup.
+ *
+ * @param tokenHash - The hash of the session token (never the token itself).
+ * @returns The cache key.
+ */
 const cacheKey = (tokenHash: string) => `session:v1:${tokenHash}`;
 
 /**

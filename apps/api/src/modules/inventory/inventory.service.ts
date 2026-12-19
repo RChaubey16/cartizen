@@ -217,6 +217,12 @@ type AdjustmentRow = {
   actor: { id: string; name: string } | null;
 };
 
+/**
+ * Maps an adjustment row to its public shape.
+ *
+ * @param row - The adjustment with its actor's id and name.
+ * @returns The adjustment as returned by the admin API.
+ */
 function toAdjustment(row: AdjustmentRow): InventoryAdjustment {
   return {
     id: row.id,

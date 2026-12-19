@@ -11,5 +11,10 @@ export type RateLimitRule = {
 
 export const RATE_LIMIT_KEY = 'cartizen:rate-limit';
 
-/** Applies one or more rate-limit rules to a route; every rule must pass. */
+/**
+ * Applies one or more rate-limit rules to a route; every rule must pass.
+ *
+ * @param rules - The limits to enforce, e.g. per IP and per email.
+ * @returns A route decorator read by RateLimitGuard.
+ */
 export const RateLimit = (...rules: RateLimitRule[]) => SetMetadata(RATE_LIMIT_KEY, rules);

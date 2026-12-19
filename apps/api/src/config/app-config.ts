@@ -32,6 +32,12 @@ export type Env = z.infer<typeof EnvSchema>;
 export class AppConfig {
   constructor(readonly env: Env) {}
 
+  /**
+   * Tells whether the app runs in production, which turns on stricter behaviour
+   * (secure cookies, CSP, no Swagger).
+   *
+   * @returns True when NODE_ENV is production.
+   */
   get isProduction(): boolean {
     return this.env.NODE_ENV === 'production';
   }
@@ -40,6 +46,9 @@ export class AppConfig {
 /**
  * Parses and validates environment variables. Fails fast with a readable list of
  * problems. Values are never echoed, because they may be secrets.
+ *
+ * @param source - The variables to read; defaults to process.env.
+ * @returns The validated configuration.
  */
 export function loadConfig(source: Record<string, string | undefined> = process.env): AppConfig {
   const result = EnvSchema.safeParse(source);

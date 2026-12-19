@@ -14,13 +14,24 @@ export type ProductSearchCriteria = {
   pageSize: number;
 };
 
-/** `relevance` needs a text query; without one, results are newest first. */
+/**
+ * Chooses the effective sort order. `relevance` needs a text query; without one,
+ * results are newest first.
+ *
+ * @param criteria - The search text and requested sort.
+ * @returns The sort to apply.
+ */
 export function resolveSort(criteria: Pick<ProductSearchCriteria, 'q' | 'sort'>): ProductSort {
   const sort = criteria.sort ?? (criteria.q ? 'relevance' : 'newest');
   return sort === 'relevance' && !criteria.q ? 'newest' : sort;
 }
 
-/** Escapes LIKE wildcards so user input is matched literally. */
+/**
+ * Escapes LIKE wildcards (`%`, `_` and backslash) so user input is matched literally.
+ *
+ * @param value - The raw search text.
+ * @returns The text, safe to embed in a LIKE pattern.
+ */
 export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
@@ -35,6 +46,9 @@ export function escapeLike(value: string): string {
  *
  * Search is a read model across catalogue and inventory tables, which is why it
  * joins `inventory` directly instead of going through InventoryService.
+ *
+ * @param criteria - Text, filters, sort and pagination.
+ * @returns A query counting all matches and a query for the requested page of ids.
  */
 export function buildProductSearchSql(criteria: ProductSearchCriteria): {
   count: Prisma.Sql;

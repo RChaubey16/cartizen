@@ -13,6 +13,13 @@ export class RateLimitGuard implements CanActivate {
     private readonly limiter: RateLimitService,
   ) {}
 
+  /**
+   * Counts the request against each @RateLimit rule on the route. Throws
+   * RATE_LIMITED, with a Retry-After header, when any rule is over its limit.
+   *
+   * @param context - Nest's handle on the current request.
+   * @returns True when the request is within every limit.
+   */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
     const rules = this.reflector.getAllAndOverride<RateLimitRule[] | undefined>(RATE_LIMIT_KEY, [
@@ -43,7 +50,15 @@ export class RateLimitGuard implements CanActivate {
   }
 }
 
-/** The value a rule limits on, or undefined to skip the rule for this request. */
+/**
+ * Picks the value a rule limits on: the client IP, or the normalized email in the
+ * request body. The body is not validated yet (guards run before pipes), so it is
+ * read defensively.
+ *
+ * @param rule - The rate-limit rule.
+ * @param request - The incoming request.
+ * @returns The identifier, or undefined to skip the rule for this request.
+ */
 function identify(rule: RateLimitRule, request: FastifyRequest): string | undefined {
   if (rule.by === 'ip') return request.ip;
   // The body is not validated yet (guards run before pipes), so read it defensively.

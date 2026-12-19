@@ -33,6 +33,12 @@ export class MeController {
     private readonly addresses: AddressService,
   ) {}
 
+  /**
+   * GET /me: returns the signed-in user's profile.
+   *
+   * @param auth - The signed-in caller.
+   * @returns The user's profile.
+   */
   @Get()
   @ApiOperation({ summary: 'Your profile' })
   @ApiResponse({ status: 200, standardSchema: CurrentUserSchema })
@@ -41,6 +47,13 @@ export class MeController {
     return this.auth.getUser(auth.userId);
   }
 
+  /**
+   * PATCH /me: updates the signed-in user's profile (name only).
+   *
+   * @param auth - The signed-in caller.
+   * @param body - The validated fields to change.
+   * @returns The updated profile.
+   */
   @Patch()
   @ApiOperation({ summary: 'Update your profile' })
   @ApiResponse({ status: 200, standardSchema: CurrentUserSchema })
@@ -52,6 +65,14 @@ export class MeController {
     return this.users.updateProfile(auth.userId, body);
   }
 
+  /**
+   * POST /me/password: changes the password and signs out every other session.
+   * Throws UNAUTHORIZED when the current password is wrong.
+   *
+   * @param auth - The signed-in caller.
+   * @param body - The current and new passwords.
+   * @returns Resolves once the password is changed.
+   */
   @Post('password')
   @HttpCode(204)
   @ApiOperation({
@@ -67,6 +88,12 @@ export class MeController {
     return this.users.changePassword(auth, body);
   }
 
+  /**
+   * GET /me/addresses: lists the caller's saved addresses, default first.
+   *
+   * @param auth - The signed-in caller.
+   * @returns The caller's addresses.
+   */
   @Get('addresses')
   @ApiOperation({ summary: 'Your saved addresses (default first)' })
   @ApiResponse({ status: 200, standardSchema: AddressListResponseSchema })
@@ -75,6 +102,14 @@ export class MeController {
     return { items: await this.addresses.list(auth.userId) };
   }
 
+  /**
+   * POST /me/addresses: saves a new address; the first one becomes the default.
+   * Throws CONFLICT at the per-user limit.
+   *
+   * @param auth - The signed-in caller.
+   * @param body - The validated address.
+   * @returns The new address.
+   */
   @Post('addresses')
   @HttpCode(201)
   @ApiOperation({
@@ -90,6 +125,14 @@ export class MeController {
     return this.addresses.create(auth.userId, body);
   }
 
+  /**
+   * GET /me/addresses/:addressId: returns one of the caller's addresses. Throws
+   * NOT_FOUND for addresses the caller doesn't own.
+   *
+   * @param auth - The signed-in caller.
+   * @param addressId - The address id from the path.
+   * @returns The address.
+   */
   @Get('addresses/:addressId')
   @ApiOperation({ summary: 'One of your addresses' })
   @ApiResponse({ status: 200, standardSchema: AddressSchema })
@@ -101,6 +144,15 @@ export class MeController {
     return this.addresses.get(auth.userId, addressId);
   }
 
+  /**
+   * PATCH /me/addresses/:addressId: updates an address, or makes it the default.
+   * Throws NOT_FOUND for addresses the caller doesn't own.
+   *
+   * @param auth - The signed-in caller.
+   * @param addressId - The address id from the path.
+   * @param body - The validated fields to change.
+   * @returns The updated address.
+   */
   @Patch('addresses/:addressId')
   @ApiOperation({
     summary: 'Update an address',
@@ -116,6 +168,14 @@ export class MeController {
     return this.addresses.update(auth.userId, addressId, body);
   }
 
+  /**
+   * DELETE /me/addresses/:addressId: deletes an address; if it was the default,
+   * another one takes over. Throws NOT_FOUND for addresses the caller doesn't own.
+   *
+   * @param auth - The signed-in caller.
+   * @param addressId - The address id from the path.
+   * @returns Resolves once the address is deleted.
+   */
   @Delete('addresses/:addressId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete an address' })
