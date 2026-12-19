@@ -130,6 +130,7 @@ pnpm --filter @cartizen/database migrate:dev -- --name <change>   # create + app
 pnpm --filter @cartizen/database migrate:deploy                   # apply pending migrations
 pnpm --filter @cartizen/database seed                             # replace catalogue with seed data
 ADMIN_EMAIL=… ADMIN_NAME=… ADMIN_PASSWORD=… pnpm --filter @cartizen/api admin:create  # create/promote an admin
+TEST_LOG_LEVEL=error pnpm test:integration                     # show API error logs in integration tests
 ```
 
 API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger UI at `/api/docs`
@@ -141,7 +142,10 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 - `inventory`, `reviews`, `search` and `audit` are leaf modules and never import `catalog` (`inventory` uses `audit`).
 - `search` reads catalogue and inventory tables directly. That is a deliberate read-model exception.
 - `identity` (sessions, passwords, `AuthGuard`) → `users` (`/me`, addresses) uses `identity`.
-- `admin` is transport only: `ADMIN`-only controllers over the catalog, inventory and audit services.
+- `cart` → uses `catalog` and `inventory`. Carts store only variant + quantity; prices and stock are read live on every view.
+- `orders` → uses `cart`, `catalog`, `inventory`, `users` (addresses) and `audit`. `CheckoutService` places orders; `OrderService` owns every status change (through `ORDER_TRANSITIONS` in `order-state.ts`) and the unpaid-order expiry.
+- `identity` imports `cart` only to merge an anonymous cart at login/register.
+- `admin` is transport only: `ADMIN`-only controllers over the catalog, inventory, orders and audit services.
 - **Listable product** = `ACTIVE` with at least one active variant (`PUBLIC_PRODUCT_WHERE`). The same rule is in the search SQL.
 - **Cache:** product content and the category tree only. Stock and visibility are always read live. Call `ProductService.invalidate()` / `CategoryService.invalidate()` after writes.
 
@@ -155,6 +159,15 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 - Stock changes only through `InventoryService` (atomic conditional update + `InventoryAdjustment` row). Never write `inventory` directly.
 - Products are archived, never deleted. Status changes follow `PRODUCT_STATUS_TRANSITIONS`.
 - Rate-limit sensitive public routes with `@RateLimit(...)`. Integration tests call `resetRedis(app)` in `beforeEach`.
+- `@OptionalAuth()` lets anonymous callers through while still attaching (and CSRF-checking) a session when there is one. The cart uses it.
+
+## Cart, checkout and order conventions
+
+- Anonymous carts are keyed by a random token in an HttpOnly cookie; only its SHA-256 hash is stored.
+- Checkout runs in one transaction: lock the cart (`FOR UPDATE`), check the `Idempotency-Key`, re-read prices and stock, reserve stock with `InventoryService.reserve`, write the order with item and address snapshots, mark the cart converted, store the idempotent result. Any failure rolls everything back.
+- **Inside a transaction, every read goes through `tx`.** Services that may be called from one take an optional `db: Prisma.TransactionClient` argument. Reading through `this.prisma` inside a transaction needs a second pool connection and deadlocks the pool under load.
+- Orders change status only through `OrderService` (row lock + `decideTransition` + `OrderEvent`); cancelling or expiring an unpaid order releases its stock. Admin changes are audited.
+- Idempotent endpoints use `IdempotencyService` (`find` before the work, `save` after it, same transaction). A key reused with a different body is `CONFLICT`.
 
 ## Database notes
 

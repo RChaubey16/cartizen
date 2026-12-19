@@ -171,28 +171,28 @@ phase starts.
 
 ---
 
-## Phase 4 — Cart, checkout and orders API
+## Phase 4 — Cart, checkout and orders API ✅
 
 **Goal:** a reliable, oversell-proof, idempotent shopping flow.
 
 ### 4.1 Cart
 
-- [ ] `Cart` (user or anonymous session reference, `status`), `CartItem`
-- [ ] Anonymous cart merges into the user's cart on login
-- [ ] Endpoints: get cart, add/update/remove item; quantities validated, inactive variants rejected
-- [ ] Server-computed line and cart totals (never trust client values)
+- [x] `Cart` (user or anonymous session reference, `status`), `CartItem`
+- [x] Anonymous cart merges into the user's cart on login
+- [x] Endpoints: get cart, add/update/remove item; quantities validated, inactive variants rejected
+- [x] Server-computed line and cart totals (never trust client values)
 
 ### 4.2 Checkout and orders
 
-- [ ] `Order` (`status` state machine), `OrderItem` snapshots (name, sku, attributes, unit price), `IdempotencyKey` (unique per user + scope)
-- [ ] Order state machine in pure domain code with exhaustive transition tests:
+- [x] `Order` (`status` state machine), `OrderItem` snapshots (name, sku, attributes, unit price), `IdempotencyKey` (unique per user + scope)
+- [x] Order state machine in pure domain code with exhaustive transition tests:
       `PENDING_PAYMENT → PAID → FULFILLED`, `PENDING_PAYMENT → CANCELLED/EXPIRED`, etc.
-- [ ] `CheckoutService` follows doc §11.2: reload cart → re-fetch prices/stock → validate → compute totals →
+- [x] `CheckoutService` follows doc §11.2: reload cart → re-fetch prices/stock → validate → compute totals →
       conditional `UPDATE … WHERE available_quantity >= qty` for each item (checking the affected row count) →
       create order + items, all in one transaction
-- [ ] `Idempotency-Key` header required on `POST /checkout`; a retry returns the original result
-- [ ] Order history and detail (owner-only); admin order list and status updates
-- [ ] Integration tests: **concurrent checkout cannot oversell** (parallel transactions against real Postgres), rollback when any item fails, idempotent replay
+- [x] `Idempotency-Key` header required on `POST /checkout`; a retry returns the original result
+- [x] Order history and detail (owner-only); admin order list and status updates
+- [x] Integration tests: **concurrent checkout cannot oversell** (parallel transactions against real Postgres), rollback when any item fails, idempotent replay
 
 **Exit criteria:** an API-level journey (register → cart → checkout → order history) passes, with payment simulated as "pending"; the concurrency test is stable in CI.
 
