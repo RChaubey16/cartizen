@@ -268,3 +268,8 @@ export const ChangeProductStatusRequestSchema = z
 export type ChangeProductStatusRequest = z.infer<typeof ChangeProductStatusRequestSchema>;
 
 export const EntityIdParamSchema = z.uuid();
+
+export const AdminCategoryListResponseSchema = z
+  .object({ items: z.array(AdminCategorySchema) })
+  .meta({ id: 'AdminCategoryListResponse' });
+export type AdminCategoryListResponse = z.infer<typeof AdminCategoryListResponseSchema>;

@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { CatalogModule } from '../catalog/catalog.module.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
+import { AdminCatalogController } from './admin-catalog.controller.js';
+import { AdminOperationsController } from './admin-operations.controller.js';
+
+/**
+ * Admin HTTP interface. Transport only: every rule lives in the owning
+ * module's services. All routes require the ADMIN role.
+ */
+@Module({
+  imports: [AuditModule, CatalogModule, InventoryModule],
+  controllers: [AdminCatalogController, AdminOperationsController],
+})
+export class AdminModule {}
