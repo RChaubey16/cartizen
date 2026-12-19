@@ -6,6 +6,8 @@ packages:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+  # Verifies esbuild's platform binary (used by tsx).
+  esbuild: true
   '@parcel/watcher': false
   # Install telemetry (swagger-ui-dist): not needed.
   '@scarf/scarf': false

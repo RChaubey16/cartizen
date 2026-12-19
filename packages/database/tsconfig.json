@@ -1,6 +1,8 @@
 {
   "extends": "@cartizen/config/tsconfig/library.json",
   "compilerOptions": {
+    "rootDir": ".",
     "types": ["node"]
-  }
+  },
+  "include": ["src", "prisma/**/*.ts", "prisma.config.ts"]
 }

@@ -21,7 +21,8 @@
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "migrate:status": "prisma migrate status",
-    "studio": "prisma studio"
+    "studio": "prisma studio",
+    "seed": "prisma db seed"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -33,6 +34,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
     "prisma": "7.10.1",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   }
 }
