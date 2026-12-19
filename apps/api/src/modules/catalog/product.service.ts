@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@cartizen/database';
 import type {
   ProductDetail,
   ProductImage,
@@ -201,11 +202,16 @@ export class ProductService {
    * show what they were. Unknown ids are left out.
    *
    * @param variantIds - The variants to look up.
+   * @param db - The open transaction to read in, when called from one (e.g. checkout),
+   *   so the read doesn't need a second pool connection.
    * @returns A map from variant id to its current details and whether it can be bought.
    */
-  async getVariantSnapshots(variantIds: readonly string[]): Promise<Map<string, VariantSnapshot>> {
+  async getVariantSnapshots(
+    variantIds: readonly string[],
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Map<string, VariantSnapshot>> {
     if (variantIds.length === 0) return new Map();
-    const rows = await this.prisma.productVariant.findMany({
+    const rows = await db.productVariant.findMany({
       where: { id: { in: [...variantIds] } },
       include: {
         product: {

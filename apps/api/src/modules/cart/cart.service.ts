@@ -84,10 +84,10 @@ export class CartService {
       if (!existing && lines.length >= MAX_CART_LINES) {
         throw AppException.conflict(`A cart can hold at most ${MAX_CART_LINES} different items`);
       }
-      await this.assertSameCurrency(lines, snapshot.currency);
+      await this.assertSameCurrency(tx, lines, snapshot.currency);
 
       const quantity = (existing?.quantity ?? 0) + input.quantity;
-      await this.assertQuantityAllowed(input.variantId, quantity);
+      await this.assertQuantityAllowed(tx, input.variantId, quantity);
       if (existing) {
         await tx.cartItem.update({ where: { id: existing.id }, data: { quantity } });
       } else {
@@ -115,7 +115,7 @@ export class CartService {
       const line = await tx.cartItem.findFirst({ where: { id: itemId, cartId } });
       if (!line) throw AppException.notFound('Cart item not found');
       // Lowering a quantity is always allowed, even when stock has dropped below it.
-      if (quantity > line.quantity) await this.assertQuantityAllowed(line.variantId, quantity);
+      if (quantity > line.quantity) await this.assertQuantityAllowed(tx, line.variantId, quantity);
       await tx.cartItem.update({ where: { id: itemId }, data: { quantity } });
       await this.touch(tx, cartId, owner);
     });
@@ -359,17 +359,22 @@ export class CartService {
   /**
    * Throws CONFLICT when the quantity exceeds the per-line limit or the units in stock.
    *
+   * @param tx - The open transaction.
    * @param variantId - The variant.
    * @param quantity - The line's new total quantity.
    * @returns Resolves when the quantity is allowed.
    */
-  private async assertQuantityAllowed(variantId: string, quantity: number): Promise<void> {
+  private async assertQuantityAllowed(
+    tx: Prisma.TransactionClient,
+    variantId: string,
+    quantity: number,
+  ): Promise<void> {
     if (quantity > MAX_CART_LINE_QUANTITY) {
       throw AppException.conflict(`You can buy at most ${MAX_CART_LINE_QUANTITY} of one item`, [
         { path: 'quantity', message: `at most ${MAX_CART_LINE_QUANTITY}` },
       ]);
     }
-    const available = (await this.inventory.getQuantities([variantId])).get(variantId) ?? 0;
+    const available = (await this.inventory.getQuantities([variantId], tx)).get(variantId) ?? 0;
     if (quantity > available) {
       throw AppException.conflict(
         available === 0 ? 'This item is out of stock' : `Only ${available} left in stock`,
@@ -381,16 +386,21 @@ export class CartService {
   /**
    * Throws CONFLICT when the cart already holds items priced in another currency.
    *
+   * @param tx - The open transaction.
    * @param lines - The cart's current lines.
    * @param currency - The currency of the variant being added.
    * @returns Resolves when the currencies match (or the cart is empty).
    */
   private async assertSameCurrency(
+    tx: Prisma.TransactionClient,
     lines: readonly { variantId: string }[],
     currency: string,
   ): Promise<void> {
     if (lines.length === 0) return;
-    const snapshots = await this.products.getVariantSnapshots(lines.map((line) => line.variantId));
+    const snapshots = await this.products.getVariantSnapshots(
+      lines.map((line) => line.variantId),
+      tx,
+    );
     const other = [...snapshots.values()].find((snapshot) => snapshot.currency !== currency);
     if (other) {
       throw AppException.conflict(`This cart is priced in ${other.currency}`);

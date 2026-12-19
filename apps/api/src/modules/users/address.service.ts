@@ -37,10 +37,15 @@ export class AddressService {
    *
    * @param userId - The owner.
    * @param addressId - The address id.
+   * @param db - The open transaction to read in, when called from one (e.g. checkout).
    * @returns The address.
    */
-  async get(userId: string, addressId: string): Promise<Address> {
-    return toAddress(await this.findOwned(this.prisma, userId, addressId));
+  async get(
+    userId: string,
+    addressId: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Address> {
+    return toAddress(await this.findOwned(db, userId, addressId));
   }
 
   /**

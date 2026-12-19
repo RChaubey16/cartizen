@@ -40,11 +40,15 @@ export class InventoryService {
    * an inventory row are left out, which means zero stock.
    *
    * @param variantIds - The variant ids to look up.
+   * @param db - The open transaction to read in, when called from one.
    * @returns A map from variant id to available quantity.
    */
-  async getQuantities(variantIds: readonly string[]): Promise<Map<string, number>> {
+  async getQuantities(
+    variantIds: readonly string[],
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Map<string, number>> {
     if (variantIds.length === 0) return new Map();
-    const rows = await this.prisma.inventory.findMany({
+    const rows = await db.inventory.findMany({
       where: { variantId: { in: [...variantIds] } },
       select: { variantId: true, availableQuantity: true },
     });
