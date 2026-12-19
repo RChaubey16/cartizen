@@ -12,6 +12,11 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type { Actor } from '../audit/actor.js';
 import { AuditService } from '../audit/audit.service.js';
 
+/** One variant and how many units of it. */
+export type StockLine = { variantId: string; quantity: number };
+
+export type ReservationResult = { ok: true } | { ok: false; variantId: string; available: number };
+
 type AdjustmentInput = {
   delta: number;
   reason: InventoryAdjustmentReason;
@@ -104,6 +109,93 @@ export class InventoryService {
       return row;
     });
     return adjustment;
+  }
+
+  /**
+   * Takes stock for an order inside the caller's checkout transaction, with one
+   * conditional UPDATE per line so concurrent checkouts can never oversell.
+   * Lines are processed in variant-id order so two checkouts lock rows in the same
+   * order and can't deadlock. Stops at the first line that can't be filled; the
+   * caller must then roll back the whole transaction.
+   *
+   * @param tx - The open checkout transaction.
+   * @param orderId - The order taking the stock, recorded on each movement.
+   * @param lines - The variants and quantities to take.
+   * @param actorId - The customer placing the order.
+   * @returns Every line reserved (`ok: true`), or the first short line with the units actually available.
+   */
+  async reserve(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    lines: readonly StockLine[],
+    actorId: string,
+  ): Promise<ReservationResult> {
+    for (const line of [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+      const rows = await tx.$queryRaw<{ available_quantity: number }[]>`
+        UPDATE inventory
+           SET available_quantity = available_quantity - ${line.quantity}, updated_at = now()
+         WHERE variant_id = ${line.variantId}::uuid
+           AND available_quantity >= ${line.quantity}
+        RETURNING available_quantity`;
+      const updated = rows[0];
+      if (!updated) {
+        const current = await tx.inventory.findUnique({
+          where: { variantId: line.variantId },
+          select: { availableQuantity: true },
+        });
+        return { ok: false, variantId: line.variantId, available: current?.availableQuantity ?? 0 };
+      }
+      await tx.inventoryAdjustment.create({
+        data: {
+          variantId: line.variantId,
+          orderId,
+          actorId,
+          delta: -line.quantity,
+          quantityAfter: updated.available_quantity,
+          reason: 'ORDER_PLACED',
+        },
+      });
+    }
+    return { ok: true };
+  }
+
+  /**
+   * Puts an order's stock back (cancelled or expired before payment) inside the
+   * caller's transaction, recording an ORDER_RELEASED movement per line.
+   *
+   * @param tx - The open transaction that changed the order's status.
+   * @param orderId - The order giving the stock back.
+   * @param lines - The variants and quantities to return.
+   * @param actorId - Who cancelled the order, or null for the system (expiry).
+   * @returns Resolves once every line is restocked.
+   */
+  async release(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    lines: readonly StockLine[],
+    actorId: string | null,
+  ): Promise<void> {
+    for (const line of [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+      await tx.inventory.createMany({
+        data: [{ variantId: line.variantId }],
+        skipDuplicates: true,
+      });
+      const rows = await tx.$queryRaw<{ available_quantity: number }[]>`
+        UPDATE inventory
+           SET available_quantity = available_quantity + ${line.quantity}, updated_at = now()
+         WHERE variant_id = ${line.variantId}::uuid
+        RETURNING available_quantity`;
+      await tx.inventoryAdjustment.create({
+        data: {
+          variantId: line.variantId,
+          orderId,
+          actorId,
+          delta: line.quantity,
+          quantityAfter: rows[0]?.available_quantity ?? line.quantity,
+          reason: 'ORDER_RELEASED',
+        },
+      });
+    }
   }
 
   /**
@@ -213,6 +305,7 @@ type AdjustmentRow = {
   quantityAfter: number;
   reason: InventoryAdjustmentReason;
   note: string | null;
+  orderId: string | null;
   createdAt: Date;
   actor: { id: string; name: string } | null;
 };
@@ -231,6 +324,7 @@ function toAdjustment(row: AdjustmentRow): InventoryAdjustment {
     quantityAfter: row.quantityAfter,
     reason: row.reason,
     note: row.note,
+    orderId: row.orderId,
     actor: row.actor,
     createdAt: row.createdAt.toISOString(),
   };
