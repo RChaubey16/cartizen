@@ -7,7 +7,7 @@ import { type Algorithm, hash, type Options, verify } from '@node-rs/argon2';
  * parallelism 1). Parameters are stored in each hash, so they can be raised
  * later without breaking existing passwords.
  */
-const ARGON2_OPTIONS: Options = {
+export const ARGON2_OPTIONS: Options = {
   algorithm: 2 as Algorithm, // Algorithm.Argon2id (a const enum, so its value is used directly)
   memoryCost: 19_456,
   timeCost: 2,

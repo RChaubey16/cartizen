@@ -115,6 +115,7 @@ pnpm format                  # Prettier
 pnpm --filter @cartizen/database migrate:dev -- --name <change>   # create + apply a migration
 pnpm --filter @cartizen/database migrate:deploy                   # apply pending migrations
 pnpm --filter @cartizen/database seed                             # replace catalogue with seed data
+ADMIN_EMAIL=… ADMIN_NAME=… ADMIN_PASSWORD=… pnpm --filter @cartizen/api admin:create  # create/promote an admin
 ```
 
 API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger UI at `/api/docs`

@@ -47,6 +47,14 @@ curl localhost:4000/health/ready   # {"status":"ok","checks":{...}}
 open http://localhost:4000/api/docs # Swagger UI
 ```
 
+Create an admin account (the API only ever creates customers). Pass the password
+through the environment so it stays out of shell history:
+
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_NAME="Your Name" ADMIN_PASSWORD='…' \
+  pnpm --filter @cartizen/api admin:create
+```
+
 ## Scripts
 
 | Command             | Description                 |

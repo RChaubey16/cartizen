@@ -11,6 +11,11 @@ export default [
     },
   },
   {
+    // CLI scripts talk to the operator through the console.
+    files: ['src/cli/**'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     // Every service method is documented in the project format (see CLAUDE.md):
     // description, blank line, `@param name - …` for each parameter, one `@returns`.
     files: ['**/*.service.ts'],
