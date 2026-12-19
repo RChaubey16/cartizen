@@ -3,12 +3,14 @@
 // minor units + currency, snake_case table and column names via @@map/@map.
 
 generator client {
-  provider               = "prisma-client"
-  output                 = "../src/generated/prisma"
-  moduleFormat           = "esm"
-  importFileExtension    = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
+// The pg_trgm extension is created in the catalogue migration's SQL; declaring
+// `extensions` here would need a Prisma preview feature.
 datasource db {
   provider = "postgresql"
 }
@@ -27,5 +29,147 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  reviews Review[]
+
   @@map("users")
+}
+
+// ─── Catalogue ──────────────────────────────────────────────────────────────
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+
+  @@map("product_status")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("review_status")
+}
+
+model Category {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  parentId    String?  @map("parent_id") @db.Uuid
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Product {
+  id           String                   @id @default(uuid(7)) @db.Uuid
+  categoryId   String                   @map("category_id") @db.Uuid
+  name         String
+  slug         String                   @unique
+  description  String                   @default("")
+  status       ProductStatus            @default(DRAFT)
+  isFeatured   Boolean                  @default(false) @map("is_featured")
+  /// Full-text vector of name (weight A) + description (weight B), maintained by a DB trigger (see the catalogue migration).
+  searchVector Unsupported("tsvector")? @map("search_vector")
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants ProductVariant[]
+  images   ProductImage[]
+  reviews  Review[]
+
+  @@index([status, categoryId])
+  @@index([status, isFeatured])
+  @@index([status, createdAt])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
+  @@index([searchVector], type: Gin, map: "products_search_vector_idx")
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  sku        String   @unique
+  /// Display name, e.g. "Black / M".
+  name       String
+  /// Option values, e.g. {"color": "Black", "size": "M"}.
+  attributes Json     @default("{}")
+  /// Integer minor units (paise for INR). Never a float.
+  priceMinor Int      @map("price_minor")
+  currency   String   @default("INR") @db.Char(3)
+  isActive   Boolean  @default(true) @map("is_active")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory Inventory?
+  images    ProductImage[]
+
+  @@index([productId, isActive])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  /// Set when the image shows one specific variant.
+  variantId String?  @map("variant_id") @db.Uuid
+  url       String
+  altText   String   @default("") @map("alt_text")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([productId, sortOrder])
+  @@index([variantId])
+  @@map("product_images")
+}
+
+/// One row per variant. available_quantity has a CHECK (>= 0) constraint in SQL.
+model Inventory {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  variantId         String   @unique @map("variant_id") @db.Uuid
+  availableQuantity Int      @default(0) @map("available_quantity")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("inventory")
+}
+
+model Review {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  productId  String       @map("product_id") @db.Uuid
+  userId     String?      @map("user_id") @db.Uuid
+  /// Display-name snapshot, so reviews survive account changes.
+  authorName String       @map("author_name")
+  /// 1–5, enforced by a CHECK constraint in SQL.
+  rating     Int
+  title      String?
+  body       String
+  status     ReviewStatus @default(PENDING)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([productId, status, createdAt])
+  @@index([userId])
+  @@map("reviews")
 }
