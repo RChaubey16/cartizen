@@ -29,6 +29,13 @@ export class CatalogService {
     private readonly inventory: InventoryService,
   ) {}
 
+  /**
+   * Searches and lists publicly listable products. A category filter includes
+   * all of its subcategories. Throws NOT_FOUND when the category does not exist.
+   *
+   * @param query - Validated search, filter, sort and pagination options.
+   * @returns One page of product cards with the total match count.
+   */
   async listProducts(query: ProductSearchQuery): Promise<ProductListResponse> {
     const categoryIds = query.category
       ? (await this.categories.resolve(query.category)).descendantIds
@@ -42,6 +49,14 @@ export class CatalogService {
     };
   }
 
+  /**
+   * Lists products in a category and all of its subcategories. Throws
+   * NOT_FOUND when the category does not exist.
+   *
+   * @param categoryIdOrSlug - The category id or slug; it overrides any category in the query.
+   * @param query - Search, filter, sort and pagination options.
+   * @returns One page of product cards with the total match count.
+   */
   async listCategoryProducts(
     categoryIdOrSlug: string,
     query: ProductSearchQuery,
@@ -49,19 +64,46 @@ export class CatalogService {
     return this.listProducts({ ...query, category: categoryIdOrSlug });
   }
 
+  /**
+   * Fetches the category tree with counts of listable products.
+   *
+   * @returns The root categories with their nested children.
+   */
   async getCategoryTree(): Promise<CategoryTreeResponse> {
     return { items: await this.categories.getTree() };
   }
 
+  /**
+   * Fetches a listable product with variants, options, images and live
+   * availability. Throws NOT_FOUND when the product is not public.
+   *
+   * @param idOrSlug - The product id or slug.
+   * @returns The product details.
+   */
   async getProduct(idOrSlug: string): Promise<ProductDetail> {
     return this.products.getDetail(idOrSlug);
   }
 
+  /**
+   * Lists approved reviews for a listable product. Throws NOT_FOUND when the
+   * product is not public.
+   *
+   * @param idOrSlug - The product id or slug.
+   * @param query - Sort and pagination options.
+   * @returns One page of reviews with a rating summary.
+   */
   async listProductReviews(idOrSlug: string, query: ReviewListQuery): Promise<ReviewListResponse> {
     const productId = await this.products.resolvePublicId(idOrSlug);
     return this.reviews.listApproved(productId, query);
   }
 
+  /**
+   * Fetches live availability for an active variant of a listable product.
+   * Throws NOT_FOUND otherwise.
+   *
+   * @param variantId - The variant id.
+   * @returns The variant's SKU and customer-facing availability.
+   */
   async getVariantInventory(variantId: string): Promise<VariantInventory> {
     const variant = await this.products.findPublicVariant(variantId);
     const quantities = await this.inventory.getQuantities([variant.id]);

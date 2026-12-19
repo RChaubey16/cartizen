@@ -14,10 +14,20 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     });
   }
 
+  /**
+   * Opens the database connection when the module starts.
+   *
+   * @returns Resolves once connected.
+   */
   async onModuleInit(): Promise<void> {
     await this.$connect();
   }
 
+  /**
+   * Closes the database connection on shutdown.
+   *
+   * @returns Resolves once disconnected.
+   */
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
   }

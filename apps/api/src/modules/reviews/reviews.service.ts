@@ -19,6 +19,13 @@ const ORDER_BY = {
 export class ReviewsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Lists approved reviews for a product.
+   *
+   * @param productId - The product id.
+   * @param query - Sort and pagination options.
+   * @returns One page of reviews with the average rating and rating distribution.
+   */
   async listApproved(productId: string, query: ReviewListQuery): Promise<ReviewListResponse> {
     const where = { productId, status: 'APPROVED' } as const;
     const [rows, total, distributionRows] = await Promise.all([
@@ -57,7 +64,13 @@ export class ReviewsService {
     };
   }
 
-  /** Rating summaries for many products in one query. */
+  /**
+   * Calculates rating summaries for many products in one query, from approved
+   * reviews only.
+   *
+   * @param productIds - The product ids.
+   * @returns A map from product id to rating summary; products without reviews have a null average.
+   */
   async getSummaries(productIds: readonly string[]): Promise<Map<string, RatingSummary>> {
     const summaries = new Map<string, RatingSummary>(
       productIds.map((id) => [id, toRatingSummary(null, 0)]),

@@ -33,9 +33,13 @@ export class ProductService {
   ) {}
 
   /**
-   * Resolves an id or slug to a publicly listable product id. Visibility is
-   * checked against the database on every call (never cached), so archiving a
-   * product hides it immediately.
+   * Resolves a product id or slug to the id of a publicly listable product.
+   * Visibility is checked against the database on every call (never cached),
+   * so archiving a product hides it immediately. Throws NOT_FOUND when no
+   * listable product matches.
+   *
+   * @param idOrSlug - The product id or slug.
+   * @returns The product id.
    */
   async resolvePublicId(idOrSlug: string): Promise<string> {
     const product = await this.prisma.product.findFirst({
@@ -51,6 +55,14 @@ export class ProductService {
     return product.id;
   }
 
+  /**
+   * Fetches a listable product's details. Content comes from cache when
+   * possible; stock and breadcrumbs are always read live. Throws NOT_FOUND
+   * when the product is not public.
+   *
+   * @param idOrSlug - The product id or slug.
+   * @returns The product details with live availability.
+   */
   async getDetail(idOrSlug: string): Promise<ProductDetail> {
     const id = await this.resolvePublicId(idOrSlug);
     const cached = await this.cache.getOrSet(
@@ -80,8 +92,11 @@ export class ProductService {
   }
 
   /**
-   * Product cards for the given ids, in the same order. Products that stopped
-   * being listable since the ids were found are left out.
+   * Builds product cards for the given ids, keeping their order. Products that
+   * stopped being listable since the ids were found are left out.
+   *
+   * @param ids - Product ids in display order.
+   * @returns The product cards.
    */
   async getSummaries(ids: readonly string[]): Promise<ProductSummary[]> {
     if (ids.length === 0) return [];
@@ -132,7 +147,12 @@ export class ProductService {
     });
   }
 
-  /** An active variant of a listable product, or NOT_FOUND. */
+  /**
+   * Finds an active variant of a listable product. Throws NOT_FOUND otherwise.
+   *
+   * @param variantId - The variant id.
+   * @returns The variant id and SKU.
+   */
   async findPublicVariant(variantId: string): Promise<{ id: string; sku: string }> {
     const variant = await this.prisma.productVariant.findFirst({
       where: { id: variantId, isActive: true, product: { status: 'ACTIVE' } },
@@ -144,11 +164,24 @@ export class ProductService {
     return variant;
   }
 
-  /** Call after any change to a product, its variants, images or reviews. */
+  /**
+   * Clears a product's cached content. Call after any change to the product,
+   * its variants, images or reviews.
+   *
+   * @param productId - The product id.
+   * @returns Resolves once the cache entry is deleted.
+   */
   async invalidate(productId: string): Promise<void> {
     await this.cache.delete(CATALOG_CACHE.productKey(productId));
   }
 
+  /**
+   * Loads the cacheable part of a product: everything except stock and
+   * breadcrumbs.
+   *
+   * @param id - The product id.
+   * @returns The cacheable product, or null if it is missing or has no active variants.
+   */
   private async loadCacheable(id: string): Promise<CachedProduct | null> {
     const [product, ratings] = await Promise.all([
       this.prisma.product.findUnique({

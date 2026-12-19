@@ -9,7 +9,13 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 export class InventoryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Current available quantity per variant. Variants without a row are absent (zero stock). */
+  /**
+   * Fetches current available quantities, never from cache. Variants without
+   * an inventory row are left out, which means zero stock.
+   *
+   * @param variantIds - The variant ids to look up.
+   * @returns A map from variant id to available quantity.
+   */
   async getQuantities(variantIds: readonly string[]): Promise<Map<string, number>> {
     if (variantIds.length === 0) return new Map();
     const rows = await this.prisma.inventory.findMany({

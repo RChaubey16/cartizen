@@ -9,6 +9,13 @@ export type ProductSearchResult = { ids: string[]; total: number };
 export class ProductSearchService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Finds the ids of matching products in display order. Loading the product
+   * data is the catalogue's job.
+   *
+   * @param criteria - Search text, filters, sort and pagination, with categories already expanded.
+   * @returns The ids of one page of products and the total match count.
+   */
   async search(criteria: ProductSearchCriteria): Promise<ProductSearchResult> {
     const sql = buildProductSearchSql(criteria);
     const [countRows, pageRows] = await Promise.all([

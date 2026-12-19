@@ -14,10 +14,20 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /**
+   * Connects to Redis when the module starts.
+   *
+   * @returns Resolves once connected.
+   */
   async onModuleInit(): Promise<void> {
     await this.client.connect();
   }
 
+  /**
+   * Closes the Redis connection gracefully on shutdown.
+   *
+   * @returns Resolves once the connection is closed.
+   */
   async onModuleDestroy(): Promise<void> {
     await this.client.quit();
   }

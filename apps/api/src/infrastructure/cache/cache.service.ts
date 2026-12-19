@@ -16,7 +16,15 @@ export class CacheService {
     @InjectPinoLogger(CacheService.name) private readonly logger: PinoLogger,
   ) {}
 
-  /** Returns the cached value or loads, caches and returns it. Null results are not cached. */
+  /**
+   * Returns a cached value, or loads, caches and returns it on a miss.
+   * Null and undefined results are not cached. Redis failures count as a miss.
+   *
+   * @param key - The cache key.
+   * @param ttlSeconds - How long to keep the value, in seconds.
+   * @param load - Loads the value from the source of truth on a miss.
+   * @returns The cached or freshly loaded value.
+   */
   async getOrSet<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
     const cached = await this.get<T>(key);
     if (cached !== undefined) {
@@ -29,6 +37,13 @@ export class CacheService {
     return value;
   }
 
+  /**
+   * Reads and parses a cached JSON value. Any Redis failure is logged and
+   * treated as a miss.
+   *
+   * @param key - The cache key.
+   * @returns The cached value, or undefined on a miss or failure.
+   */
   async get<T>(key: string): Promise<T | undefined> {
     if (!this.isReady()) return undefined;
     try {
@@ -40,6 +55,14 @@ export class CacheService {
     }
   }
 
+  /**
+   * Stores a value as JSON with an expiry. Failures are logged and ignored.
+   *
+   * @param key - The cache key.
+   * @param value - Any JSON-serializable value.
+   * @param ttlSeconds - How long to keep the value, in seconds.
+   * @returns Resolves once the write has finished or failed.
+   */
   async set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
     if (!this.isReady()) return;
     try {
@@ -52,6 +75,12 @@ export class CacheService {
     }
   }
 
+  /**
+   * Deletes cache entries. Failures are logged and ignored.
+   *
+   * @param keys - The cache keys to delete.
+   * @returns Resolves once the delete has finished or failed.
+   */
   async delete(...keys: string[]): Promise<void> {
     if (keys.length === 0 || !this.isReady()) return;
     try {
@@ -61,7 +90,12 @@ export class CacheService {
     }
   }
 
-  /** Skip Redis entirely while it is disconnected instead of waiting on timeouts. */
+  /**
+   * Checks whether Redis is connected, so a disconnected Redis is skipped
+   * instead of waiting on timeouts.
+   *
+   * @returns True when the Redis connection is ready.
+   */
   private isReady(): boolean {
     return this.redis.client.status === 'ready';
   }

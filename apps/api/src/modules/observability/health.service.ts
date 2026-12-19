@@ -17,7 +17,12 @@ export class HealthService {
     @InjectPinoLogger(HealthService.name) private readonly logger: PinoLogger,
   ) {}
 
-  /** Whether the app can serve traffic: every critical dependency must respond. */
+  /**
+   * Checks whether the app can serve traffic: the database and Redis must
+   * both respond.
+   *
+   * @returns The overall status plus the result and latency of each check.
+   */
   async readiness(): Promise<HealthResponse> {
     const [database, redis] = await Promise.all([
       this.check('database', () => this.prisma.$queryRaw`SELECT 1`),
@@ -28,6 +33,14 @@ export class HealthService {
     return { status: healthy ? 'ok' : 'error', checks };
   }
 
+  /**
+   * Runs one dependency probe with a timeout. Failure details are logged,
+   * never returned.
+   *
+   * @param name - The check name used in logs.
+   * @param probe - The call that must succeed.
+   * @returns Whether the dependency is up, with its latency.
+   */
   private async check(name: string, probe: () => Promise<unknown>): Promise<CheckResult> {
     const started = performance.now();
     const latencyMs = () => Math.round((performance.now() - started) * 10) / 10;
