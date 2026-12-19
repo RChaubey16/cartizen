@@ -18,6 +18,8 @@ describe('loadConfig', () => {
       CORS_ORIGINS: [],
       SESSION_TTL_DAYS: 30,
       TRUST_PROXY_HOPS: 0,
+      ORDER_PAYMENT_TTL_MINUTES: 30,
+      ORDER_EXPIRY_SWEEP_SECONDS: 60,
     });
     expect(config.isProduction).toBe(false);
   });

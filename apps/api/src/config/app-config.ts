@@ -24,6 +24,10 @@ export const EnvSchema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   /** Number of reverse proxies in front of the app (e.g. 1 behind Coolify). 0 trusts none. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /** How long an unpaid order holds its stock before it expires. */
+  ORDER_PAYMENT_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
+  /** How often to expire unpaid orders, in seconds. 0 turns the sweep off (tests). */
+  ORDER_EXPIRY_SWEEP_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

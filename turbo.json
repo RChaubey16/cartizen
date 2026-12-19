@@ -22,7 +22,8 @@
     },
     "test:integration": {
       "dependsOn": ["^build", "generate"],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["TEST_LOG_LEVEL"]
     },
     "dev": {
       "dependsOn": ["^build"],

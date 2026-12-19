@@ -17,9 +17,11 @@ export async function createTestApp(
   const config = loadConfig({
     ...process.env,
     NODE_ENV: 'test',
-    LOG_LEVEL: 'silent',
+    LOG_LEVEL: process.env.TEST_LOG_LEVEL ?? 'silent',
     CORS_ORIGINS: TEST_ALLOWED_ORIGIN,
     AUTH_SECRET: 'integration-test-secret-at-least-32-characters',
+    // Tests expire orders explicitly instead of waiting for the background sweep.
+    ORDER_EXPIRY_SWEEP_SECONDS: '0',
     ...overrides,
   });
   const app = await createApp(config);

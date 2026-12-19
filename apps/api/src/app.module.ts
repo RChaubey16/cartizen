@@ -7,12 +7,14 @@ import { createValidationPipe } from './common/validation/validation.pipe.js';
 import type { AppConfig } from './config/app-config.js';
 import { ConfigModule } from './config/config.module.js';
 import { CacheModule } from './infrastructure/cache/cache.module.js';
+import { IdempotencyModule } from './infrastructure/idempotency/idempotency.module.js';
 import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
 import { RateLimitGuard } from './infrastructure/rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { AuthGuard } from './modules/identity/auth.guard.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
@@ -37,12 +39,14 @@ export class AppModule {
         PrismaModule,
         RedisModule,
         CacheModule,
+        IdempotencyModule,
         RateLimitModule,
         ObservabilityModule,
         IdentityModule,
         UsersModule,
         CatalogModule,
         CartModule,
+        OrdersModule,
         AdminModule,
       ],
       providers: [
