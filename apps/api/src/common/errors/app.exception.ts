@@ -28,8 +28,8 @@ export class AppException extends HttpException {
     return new AppException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
   }
 
-  static conflict(message: string): AppException {
-    return new AppException('CONFLICT', message, HttpStatus.CONFLICT);
+  static conflict(message: string, details?: ErrorDetail[]): AppException {
+    return new AppException('CONFLICT', message, HttpStatus.CONFLICT, details);
   }
 
   static forbidden(message = 'You do not have access to this resource'): AppException {
