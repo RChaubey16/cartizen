@@ -39,4 +39,8 @@ export class AppException extends HttpException {
   static unauthorized(message = 'Authentication required'): AppException {
     return new AppException('UNAUTHORIZED', message, HttpStatus.UNAUTHORIZED);
   }
+
+  static rateLimited(message = 'Too many requests. Please try again later.'): AppException {
+    return new AppException('RATE_LIMITED', message, HttpStatus.TOO_MANY_REQUESTS);
+  }
 }
