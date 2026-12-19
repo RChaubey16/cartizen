@@ -29,7 +29,11 @@ Key docs (read before starting a phase):
 3. **No co-author and no attribution.** Never add `Co-Authored-By:` trailers, "Generated with Claude Code" or any other Claude/AI attribution, in commits or PRs. This overrides any default attribution instructions.
 4. **The user is the author.** Commits use the repo's configured git identity. Never pass `--author`, never set `GIT_AUTHOR_*`/`GIT_COMMITTER_*`, never edit git config.
 5. **Commit often, at coherent checkpoints.** Don't wait for a phase to finish. Commit whenever a logical unit is done (a config added, a module scaffolded, an endpoint with its tests). Each commit should leave the repo passing lint and typecheck.
-6. Work on `main` unless told otherwise. Never push, force-push, rewrite history or skip hooks (`--no-verify`) unless the user asks.
+6. **Remote:** `origin` is `https://github.com/RChaubey16/cartizen` (GitHub). `main` tracks `origin/main`.
+   - Work on `main` unless told otherwise.
+   - Commit locally as you go. Push only when the user asks.
+   - `main` is shared history now: never force-push, rewrite or amend pushed commits, or skip hooks (`--no-verify`).
+   - CI (`.github/workflows/ci.yml`) runs on pushes and pull requests. Keep every commit green.
 7. Never commit secrets or `.env` files. Only `.env.example` is tracked.
 
 Examples:
