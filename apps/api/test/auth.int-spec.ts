@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/glo
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { PrismaClient } from '@cartizen/database';
 import { createTestApp, TEST_ALLOWED_ORIGIN } from './helpers/create-test-app.js';
-import { createTestPrisma, resetDatabase } from './helpers/database.js';
+import { createTestPrisma, resetDatabase, resetRedis } from './helpers/database.js';
 import {
   registerUser,
   SESSION_COOKIE,
@@ -27,9 +27,7 @@ describe('Auth API (integration)', () => {
 
   beforeEach(async () => {
     await resetDatabase(prisma);
-    // Rate-limit counters live in Redis; clear them so tests stay independent.
-    const { RedisService } = await import('../src/infrastructure/redis/redis.service.js');
-    await app.get(RedisService).client.flushdb();
+    await resetRedis(app);
   });
 
   describe('POST /auth/register', () => {
@@ -185,8 +183,7 @@ describe('Auth API (integration)', () => {
       const session = await registerUser(app);
       await prisma.session.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
       // Lookups are cached for up to five minutes; drop the cache to read the new expiry.
-      const { RedisService } = await import('../src/infrastructure/redis/redis.service.js');
-      await app.get(RedisService).client.flushdb();
+      await resetRedis(app);
       const response = await app.inject({
         method: 'GET',
         url: '/api/v1/auth/session',

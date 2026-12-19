@@ -15,6 +15,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { AuthGuard } from './modules/identity/auth.guard.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { ObservabilityModule } from './modules/observability/observability.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 @Module({})
 export class AppModule {
@@ -30,6 +31,7 @@ export class AppModule {
         RateLimitModule,
         ObservabilityModule,
         IdentityModule,
+        UsersModule,
         CatalogModule,
       ],
       providers: [
