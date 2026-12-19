@@ -92,6 +92,7 @@ async getUserById(userId: string): Promise<User> {
   (e.g. "Resolves once the cache entry is deleted.").
 - **Dependency-injection-only constructors are exempt.**
 - **Keep comments in sync:** update the comment in the same change as the method.
+- **Enforced by lint:** `eslint-plugin-jsdoc` runs on `**/*.service.ts` in `apps/api` (see its `eslint.config.js`).
 
 ## Testing expectations
 
