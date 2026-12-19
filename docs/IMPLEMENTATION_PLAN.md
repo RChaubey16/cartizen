@@ -113,7 +113,7 @@ phase starts.
 
 ---
 
-## Phase 2 — Catalogue API
+## Phase 2 — Catalogue API ✅
 
 **Goal:** the full public catalogue is available over REST.
 
@@ -139,6 +139,8 @@ phase starts.
 - [x] Unit tests (tree, mapping, availability, SQL builder, cache) and 45 integration tests (filters, search, sort, visibility, caching, validation, OpenAPI)
 
 **Exit criteria:** every catalogue endpoint is documented in OpenAPI and covered by integration tests; smoke-tested against the seeded database.
+
+> Smoke test on seed data: 69 listable products (category counts sum to 69), typo search finds all 6 backpacks, drafts return 404, warm responses take 1–4 ms locally.
 
 ---
 
