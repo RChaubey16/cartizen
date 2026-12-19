@@ -2,12 +2,21 @@ import { z } from 'zod';
 import { PaginationQuerySchema, paginatedResponseSchema } from '../common/pagination.js';
 import { MAX_STOCK_QUANTITY } from './catalog.js';
 
-export const InventoryAdjustmentReasonSchema = z.enum([
+/** Reasons an admin can give for a manual stock change. */
+export const ManualAdjustmentReasonSchema = z.enum([
   'RESTOCK',
   'CORRECTION',
   'DAMAGE',
   'RETURN',
   'OTHER',
+]);
+export type ManualAdjustmentReason = z.infer<typeof ManualAdjustmentReasonSchema>;
+
+/** Every reason in stock history, including movements made by orders. */
+export const InventoryAdjustmentReasonSchema = z.enum([
+  ...ManualAdjustmentReasonSchema.options,
+  'ORDER_PLACED',
+  'ORDER_RELEASED',
 ]);
 export type InventoryAdjustmentReason = z.infer<typeof InventoryAdjustmentReasonSchema>;
 
@@ -20,7 +29,7 @@ export const CreateInventoryAdjustmentRequestSchema = z
       .min(-MAX_STOCK_QUANTITY)
       .max(MAX_STOCK_QUANTITY)
       .refine((value) => value !== 0, 'must not be zero'),
-    reason: InventoryAdjustmentReasonSchema,
+    reason: ManualAdjustmentReasonSchema,
     note: z.string().trim().max(500).optional(),
   })
   .meta({ id: 'CreateInventoryAdjustmentRequest' });
@@ -36,7 +45,9 @@ export const InventoryAdjustmentSchema = z
     quantityAfter: z.number().int().min(0),
     reason: InventoryAdjustmentReasonSchema,
     note: z.string().nullable(),
-    /** Null when the acting user has since been deleted. */
+    /** The order behind ORDER_PLACED / ORDER_RELEASED movements. */
+    orderId: z.uuid().nullable(),
+    /** Null for system actions, or when the acting user has since been deleted. */
     actor: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     createdAt: z.iso.datetime(),
   })
