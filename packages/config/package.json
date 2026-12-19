@@ -10,7 +10,8 @@
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./eslint": "./eslint/base.js",
-    "./prettier": "./prettier.js"
+    "./prettier": "./prettier.js",
+    "./jest": "./jest/base.js"
   },
   "scripts": {
     "lint": "eslint ."
