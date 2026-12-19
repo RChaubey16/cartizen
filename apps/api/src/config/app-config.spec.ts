@@ -4,6 +4,7 @@ import { loadConfig } from './app-config.js';
 const validEnv = {
   DATABASE_URL: 'postgresql://user:secret-password@localhost:5432/cartizen',
   REDIS_URL: 'redis://localhost:6379',
+  AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
 };
 
 describe('loadConfig', () => {
@@ -15,6 +16,8 @@ describe('loadConfig', () => {
       LOG_LEVEL: 'info',
       DATABASE_POOL_MAX: 10,
       CORS_ORIGINS: [],
+      SESSION_TTL_DAYS: 30,
+      TRUST_PROXY_HOPS: 0,
     });
     expect(config.isProduction).toBe(false);
   });
@@ -33,6 +36,10 @@ describe('loadConfig', () => {
 
   it('fails fast listing every invalid variable', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow(/DATABASE_URL[\s\S]*REDIS_URL|PORT/);
+  });
+
+  it('requires a long AUTH_SECRET', () => {
+    expect(() => loadConfig({ ...validEnv, AUTH_SECRET: 'short' })).toThrow(/AUTH_SECRET/);
   });
 
   it('rejects a database URL with the wrong protocol', () => {

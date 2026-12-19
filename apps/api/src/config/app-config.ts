@@ -19,6 +19,11 @@ export const EnvSchema = z.object({
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
   CORS_ORIGINS: commaSeparated,
+  /** Signs CSRF tokens. At least 32 characters; generate with `openssl rand -base64 48`. */
+  AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  /** Number of reverse proxies in front of the app (e.g. 1 behind Coolify). 0 trusts none. */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
