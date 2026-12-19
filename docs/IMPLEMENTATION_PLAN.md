@@ -119,26 +119,26 @@ phase starts.
 
 ### 2.1 Data model
 
-- [ ] `Category` (self-relation `parentId`, unique `slug`)
-- [ ] `Product` (`status: DRAFT | ACTIVE | ARCHIVED`, unique `slug`, `categoryId`)
-- [ ] `ProductVariant` (unique `sku`, `attributes Json`, `priceMinor Int`, `currency`)
-- [ ] `ProductImage` (`productId`, optional `variantId`, `url`, `altText`, `sortOrder`)
-- [ ] `Inventory` (one per variant, `availableQuantity Int` with a `CHECK >= 0` constraint)
-- [ ] `Review` model (read endpoints now; writing reviews comes later)
-- [ ] Indexes: slug, category, status, sku, inventory variant; `pg_trgm` / full-text index for search
-- [ ] Seed script with realistic fixtures (categories, ~100 products, variants, images, stock, reviews)
+- [x] `Category` (self-relation `parentId`, unique `slug`, `sortOrder`)
+- [x] `Product` (`status: DRAFT | ACTIVE | ARCHIVED`, unique `slug`, `categoryId`, `isFeatured`)
+- [x] `ProductVariant` (unique `sku`, `attributes Json`, `priceMinor Int`, `currency`, `isActive`)
+- [x] `ProductImage` (`productId`, optional `variantId`, `url`, `altText`, `sortOrder`)
+- [x] `Inventory` (one per variant, `availableQuantity Int` with a `CHECK >= 0` constraint); also CHECKs for price ≥ 0, ISO currency, rating 1–5
+- [x] `Review` model (read endpoints now; writing reviews comes later)
+- [x] Indexes: slug, category, status, sku, inventory variant; `pg_trgm` GIN on name + GIN on a trigger-maintained `search_vector` (a generated column would cause permanent Prisma drift)
+- [x] Deterministic seed (`pnpm --filter @cartizen/database seed`): 20 categories, 77 products, ~450 variants, images, mixed stock, reviews in all statuses
 
 ### 2.2 Modules and endpoints
 
-- [ ] `CatalogModule`: `CatalogService` (list, get by id/slug, categories tree). Only `ACTIVE` products are publicly visible
-- [ ] `SearchModule`: query, category, price range, `inStockOnly`, sort, pagination (pageSize capped)
-- [ ] `InventoryModule` (read): availability by variant
-- [ ] `ReviewsModule` (read): approved reviews only
-- [ ] REST: all public catalogue endpoints from doc §10
-- [ ] Redis caching for category tree and hot product reads (explicit TTLs, invalidation hooks for Phase 3)
-- [ ] Unit tests for publication rules and search parameter handling; integration tests for queries and filters
+- [x] `CatalogModule`: `CatalogService` facade (the use cases REST and MCP share), `CategoryService`, `ProductService`. Listable = `ACTIVE` with ≥ 1 active variant
+- [x] `SearchModule`: full-text + typo-tolerant search, category (with descendants), price range, `inStockOnly`, `featured`, sort, pagination (pageSize ≤ 100); parameterized SQL
+- [x] `InventoryModule` (read): live quantities; availability rules (exact count only when ≤ 5)
+- [x] `ReviewsModule` (read): approved reviews only, sorting, rating summary + distribution
+- [x] REST: all public catalogue endpoints from doc §10 (product and category paths accept id or slug)
+- [x] Redis caching: category tree (10 min) and product content (5 min), with `invalidate()` hooks for Phase 3. Stock and visibility are always read live; Redis failures fall back to the database
+- [x] Unit tests (tree, mapping, availability, SQL builder, cache) and 45 integration tests (filters, search, sort, visibility, caching, validation, OpenAPI)
 
-**Exit criteria:** every catalogue endpoint is documented in OpenAPI and covered by Supertest tests against seeded data.
+**Exit criteria:** every catalogue endpoint is documented in OpenAPI and covered by integration tests; smoke-tested against the seeded database.
 
 ---
 

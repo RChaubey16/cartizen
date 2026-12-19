@@ -85,10 +85,27 @@ pnpm test:integration        # API integration tests (Testcontainers; needs Dock
 pnpm format                  # Prettier
 pnpm --filter @cartizen/database migrate:dev -- --name <change>   # create + apply a migration
 pnpm --filter @cartizen/database migrate:deploy                   # apply pending migrations
+pnpm --filter @cartizen/database seed                             # replace catalogue with seed data
 ```
 
 API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger UI at `/api/docs`
 (spec at `/api/docs/openapi.json`). REST routes live under `/api/v1`.
+
+## Module map (apps/api/src/modules)
+
+- `catalog` → uses `inventory`, `reviews`, `search`. `CatalogService` is the public use-case facade (REST now, MCP in Phase 5).
+- `inventory`, `reviews` and `search` are leaf modules and never import `catalog`.
+- `search` reads catalogue and inventory tables directly. That is a deliberate read-model exception.
+- **Listable product** = `ACTIVE` with at least one active variant (`PUBLIC_PRODUCT_WHERE`). The same rule is in the search SQL.
+- **Cache:** product content and the category tree only. Stock and visibility are always read live. Call `ProductService.invalidate()` / `CategoryService.invalidate()` after writes.
+
+## Database notes
+
+- `products.search_vector` is maintained by a trigger, not a generated column (Prisma would see permanent drift).
+  Prisma can't express triggers, CHECK constraints or extensions. Add them by hand to migration SQL, marked `-- Cartizen:`.
+- After `migrate dev --create-only` and editing the SQL, check for drift. With stdin closed, run
+  `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`, which should report an empty migration.
+- `prisma migrate reset` refuses to run under Claude Code. Ask the user to run it, or verify migrations on a throwaway container.
 
 ## Tooling notes
 
