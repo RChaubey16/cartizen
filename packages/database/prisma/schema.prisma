@@ -39,6 +39,10 @@ model User {
   addresses            Address[]
   inventoryAdjustments InventoryAdjustment[]
   auditLogs            AuditLog[]
+  carts                Cart[]
+  orders               Order[]
+  orderEvents          OrderEvent[]
+  idempotencyKeys      IdempotencyKey[]
 
   @@map("users")
 }
@@ -125,6 +129,8 @@ model ProductVariant {
   inventory   Inventory?
   images      ProductImage[]
   adjustments InventoryAdjustment[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
 
   @@index([productId, isActive])
   @@map("product_variants")
@@ -237,6 +243,10 @@ enum InventoryAdjustmentReason {
   DAMAGE
   RETURN
   OTHER
+  /// Stock taken by a placed order (system).
+  ORDER_PLACED
+  /// Stock returned when an unpaid order is cancelled or expires (system).
+  ORDER_RELEASED
 
   @@map("inventory_adjustment_reason")
 }
@@ -251,13 +261,17 @@ model InventoryAdjustment {
   quantityAfter Int                       @map("quantity_after")
   reason        InventoryAdjustmentReason
   note          String?
+  /// Set for ORDER_PLACED / ORDER_RELEASED movements.
+  orderId       String?                   @map("order_id") @db.Uuid
   createdAt     DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
   actor   User?          @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  order   Order?         @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   @@index([variantId, createdAt])
   @@index([actorId])
+  @@index([orderId])
   @@map("inventory_adjustments")
 }
 
@@ -280,4 +294,169 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ─── Cart ───────────────────────────────────────────────────────────────────
+
+enum CartStatus {
+  ACTIVE
+  /// An anonymous cart folded into the user's cart at login.
+  MERGED
+  /// Checked out; its contents now live in an order.
+  CONVERTED
+
+  @@map("cart_status")
+}
+
+/// A user's cart, or an anonymous visitor's (identified by a cookie token whose
+/// SHA-256 hash is stored). At most one ACTIVE cart per user (partial unique index in SQL).
+model Cart {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  userId             String?    @map("user_id") @db.Uuid
+  anonymousTokenHash String?    @unique @map("anonymous_token_hash")
+  status             CartStatus @default(ACTIVE)
+  /// Anonymous carts lapse; user carts don't.
+  expiresAt          DateTime?  @map("expires_at") @db.Timestamptz(3)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@index([userId, status])
+  @@map("carts")
+}
+
+/// One line per variant (unique). Quantity is CHECKed to 1-99 in SQL. No price is
+/// stored: cart prices are always read live.
+model CartItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  cartId    String   @map("cart_id") @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_items")
+}
+
+// ─── Orders ─────────────────────────────────────────────────────────────────
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  FULFILLED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+
+  @@map("order_status")
+}
+
+/// An order with frozen totals. Money is integer minor units; totals are CHECKed in SQL.
+model Order {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  /// Customer-facing reference, e.g. "CZ-20261219-7KQ4M2".
+  orderNumber     String      @unique @map("order_number")
+  userId          String      @map("user_id") @db.Uuid
+  status          OrderStatus @default(PENDING_PAYMENT)
+  currency        String      @db.Char(3)
+  subtotalMinor   Int         @map("subtotal_minor")
+  shippingMinor   Int         @default(0) @map("shipping_minor")
+  totalMinor      Int         @map("total_minor")
+  itemCount       Int         @map("item_count")
+  /// Snapshot of the address at checkout, so later edits don't change the order.
+  shippingAddress Json        @map("shipping_address")
+  /// When an unpaid order lapses and its stock is released.
+  expiresAt       DateTime?   @map("expires_at") @db.Timestamptz(3)
+  paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
+  fulfilledAt     DateTime?   @map("fulfilled_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items                OrderItem[]
+  events               OrderEvent[]
+  inventoryAdjustments InventoryAdjustment[]
+
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+/// A frozen copy of what was bought, so history never changes with the catalogue.
+model OrderItem {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  variantId      String   @map("variant_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  productName    String   @map("product_name")
+  productSlug    String   @map("product_slug")
+  variantName    String   @map("variant_name")
+  sku            String
+  attributes     Json     @default("{}")
+  imageUrl       String?  @map("image_url")
+  unitPriceMinor Int      @map("unit_price_minor")
+  quantity       Int
+  lineTotalMinor Int      @map("line_total_minor")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+/// Append-only status history (no updatedAt). fromStatus is null for creation.
+model OrderEvent {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  orderId    String       @map("order_id") @db.Uuid
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus  @map("to_status")
+  /// Null for system actions (expiry, payments).
+  actorId    String?      @map("actor_id") @db.Uuid
+  reason     String?
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+// ─── Idempotency ────────────────────────────────────────────────────────────
+
+/// Remembers the result of an idempotent request (e.g. checkout) so a retry with
+/// the same key returns it instead of acting twice. Unique per user + scope + key.
+model IdempotencyKey {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  scope          String
+  key            String
+  /// SHA-256 of the request body; reusing a key with a different body is rejected.
+  requestHash    String   @map("request_hash")
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  /// The resource the request created, e.g. the order id.
+  resourceId     String?  @map("resource_id") @db.Uuid
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
 }
