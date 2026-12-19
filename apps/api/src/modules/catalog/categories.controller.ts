@@ -11,8 +11,10 @@ import {
 } from '@cartizen/contracts';
 import { ApiErrorResponses } from '../../common/openapi/api-error-responses.js';
 import { CatalogService } from './catalog.service.js';
+import { Public } from '../identity/auth.decorators.js';
 
 @ApiTags('catalog')
+@Public()
 @Controller('categories')
 export class CategoriesController {
   constructor(private readonly catalog: CatalogService) {}

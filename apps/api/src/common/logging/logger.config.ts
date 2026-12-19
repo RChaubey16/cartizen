@@ -6,6 +6,7 @@ import { resolveRequestId } from '../http/request-id.js';
 export const REDACTED_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
+  'req.headers["x-csrf-token"]',
   'req.headers["x-api-key"]',
   'res.headers["set-cookie"]',
   '*.password',

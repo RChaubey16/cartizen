@@ -1,5 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
-import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { GlobalExceptionFilter } from './common/errors/global-exception.filter.js';
 import { createLoggerParams } from './common/logging/logger.config.js';
@@ -8,8 +8,12 @@ import type { AppConfig } from './config/app-config.js';
 import { ConfigModule } from './config/config.module.js';
 import { CacheModule } from './infrastructure/cache/cache.module.js';
 import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
+import { RateLimitGuard } from './infrastructure/rate-limit/rate-limit.guard.js';
+import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { AuthGuard } from './modules/identity/auth.guard.js';
+import { IdentityModule } from './modules/identity/identity.module.js';
 import { ObservabilityModule } from './modules/observability/observability.module.js';
 
 @Module({})
@@ -23,12 +27,18 @@ export class AppModule {
         PrismaModule,
         RedisModule,
         CacheModule,
+        RateLimitModule,
         ObservabilityModule,
+        IdentityModule,
         CatalogModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: GlobalExceptionFilter },
         { provide: APP_PIPE, useFactory: createValidationPipe },
+        // Guards run in this order: rate limits first, so rejected bursts cost no session lookup.
+        { provide: APP_GUARD, useClass: RateLimitGuard },
+        // Closed by default: every route needs a session unless marked @Public().
+        { provide: APP_GUARD, useClass: AuthGuard },
       ],
     };
   }

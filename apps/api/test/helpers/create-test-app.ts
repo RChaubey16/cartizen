@@ -13,6 +13,7 @@ export async function createTestApp(
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     CORS_ORIGINS: TEST_ALLOWED_ORIGIN,
+    AUTH_SECRET: 'integration-test-secret-at-least-32-characters',
     ...overrides,
   });
   const app = await createApp(config);

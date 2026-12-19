@@ -3,9 +3,11 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { type HealthResponse, HealthResponseSchema } from '@cartizen/contracts';
 import type { FastifyReply } from 'fastify';
 import { HealthService } from './health.service.js';
+import { Public } from '../identity/auth.decorators.js';
 
 /** Served outside the /api/v1 prefix: GET /health/live and GET /health/ready. */
 @ApiTags('health')
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}
