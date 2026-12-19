@@ -474,6 +474,8 @@ async function main(): Promise<void> {
 
   try {
     await db.$transaction([
+      // Stock history references variants (ON DELETE RESTRICT), so it goes first.
+      db.inventoryAdjustment.deleteMany(),
       db.review.deleteMany(),
       db.inventory.deleteMany(),
       db.productImage.deleteMany(),
