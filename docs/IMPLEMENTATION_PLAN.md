@@ -283,11 +283,11 @@ No frontend code is written until the design is back.
 
 ### 7.1 Scaffold and design system
 
-- [ ] `apps/web`: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
-- [ ] Design tokens from `docs/design/` turned into Tailwind theme/CSS variables (light/dark)
-- [ ] Base components themed to the design; layout shell (header, footer, navigation)
-- [ ] Typed API client on `packages/contracts`; TanStack Query provider; session/CSRF handling
-- [ ] Add web lint/typecheck/test/build to CI
+- [x] `apps/web`: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
+- [x] Design tokens from `docs/design/` turned into Tailwind theme/CSS variables (light/dark)
+- [x] Base components themed to the design; layout shell (header, footer, navigation)
+- [x] Typed API client on `packages/contracts`; TanStack Query provider; session/CSRF handling
+- [x] Add web lint/typecheck/test/build to CI
 
 ### 7.2 Storefront
 

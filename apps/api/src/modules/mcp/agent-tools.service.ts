@@ -135,7 +135,7 @@ export class AgentToolsService {
             total: toMcpMoney(checkout.total),
             expiresAt: checkout.expiresAt,
             confirmUrl: new URL(
-              `/checkout/confirm/${checkout.id}`,
+              `/agent-checkouts/${checkout.id}`,
               this.config.env.WEB_APP_URL,
             ).toString(),
             nextStep:

@@ -19,7 +19,7 @@ const NAMED_FUNCTION_EXPRESSIONS = ['ArrowFunctionExpression', 'FunctionExpressi
  * Test files are exempt: their callbacks are test bodies, named by `it(...)`.
  */
 const documentEveryFunction = {
-  files: ['**/*.{ts,js,mjs}'],
+  files: ['**/*.{ts,tsx,js,mjs}'],
   ignores: ['**/*.spec.ts', '**/*.int-spec.ts', '**/generated/**', '**/eslint.config.js'],
   plugins: { jsdoc },
   settings: { jsdoc: { mode: 'typescript' } },

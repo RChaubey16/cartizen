@@ -1,0 +1,206 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Cartizen theme for Tailwind v4 + shadcn/ui. Inter only (load it with next/font as --font-inter). */
+
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --primary-hover: #3d3d3d;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #111111;
+  --muted: #f5f5f5;
+  --muted-foreground: #707072;
+  --accent: #ededed;
+  --accent-foreground: #111111;
+  --destructive: #d30005;
+  --destructive-foreground: #ffffff;
+  --warning: #9a5800;
+  --warning-surface: #fff4e0;
+  --success: #007d48;
+  --success-surface: #e6f4ec;
+  --border: #e5e5e5;
+  --input: #8d8d8f;
+  --ring: #111111;
+  --product-ground: #f5f5f5;
+  --overlay: rgb(17 17 17 / 0.4);
+}
+
+.dark {
+  --background: #0b0b0b;
+  --foreground: #f5f5f5;
+  --card: #111111;
+  --card-foreground: #f5f5f5;
+  --popover: #1a1a1a;
+  --popover-foreground: #f5f5f5;
+  --primary: #ffffff;
+  --primary-foreground: #111111;
+  --primary-hover: #d4d4d4;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #f5f5f5;
+  --muted: #1a1a1a;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #f5f5f5;
+  --destructive: #ff6b66;
+  --destructive-foreground: #111111;
+  --warning: #f5b54a;
+  --warning-surface: #2a1f0b;
+  --success: #4cc38a;
+  --success-surface: #0d2419;
+  --border: #2a2a2a;
+  --input: #6b6b6b;
+  --ring: #ffffff;
+  --product-ground: #efefef;
+  --overlay: rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-product-ground: var(--product-ground);
+  --color-overlay: var(--overlay);
+
+  /* 768 and 1024 are Tailwind's md and lg; xl is 1440 in this design. */
+  --breakpoint-xl: 90rem;
+
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
+  --radius-lg: 16px;
+
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.12);
+  --shadow-overlay: 0 16px 48px rgb(0 0 0 / 0.2);
+  --shadow-bar: 0 -4px 16px rgb(0 0 0 / 0.08);
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Type scale (mobile first; use md:/xl: for the 1440 sizes) */
+  --text-display: 3rem; /* 48, xl: 96 */
+  --text-h1: 2.25rem; /* 36, xl: 64 */
+  --text-h2: 1.75rem; /* 28, xl: 40 */
+  --text-h3: 1.25rem; /* 20, xl: 24 */
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  button:not(:disabled),
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  .headline {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .tok {
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-feature-settings: 'tnum', 'zero';
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dialogs, sheets and menus. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: var(--slide-from);
+  }
+}
+@keyframes slide-out {
+  to {
+    transform: var(--slide-from);
+  }
+}
+@keyframes skeleton {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@theme {
+  --animate-fade-in: fade-in 200ms var(--ease-out);
+  --animate-fade-out: fade-out 200ms var(--ease-in);
+  --animate-slide-in: slide-in 320ms var(--ease-out);
+  --animate-slide-out: slide-out 320ms var(--ease-in);
+  --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+}
+
+@utility page {
+  width: 100%;
+  max-width: 1920px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 3rem;
+  }
+}

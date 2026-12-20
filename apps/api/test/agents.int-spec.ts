@@ -329,7 +329,7 @@ describe.each(PROTOCOLS)('Agent access on protocol $version (integration)', ({ m
         status: 'PENDING',
         itemCount: 2,
         total: { amount: 999_800, currency: 'INR' },
-        confirmUrl: `https://shop.example/checkout/confirm/${checkout.checkoutId}`,
+        confirmUrl: `https://shop.example/agent-checkouts/${checkout.checkoutId}`,
       });
       expect(await prisma.order.count()).toBe(0);
       const stock = () => prisma.inventory.findUniqueOrThrow({ where: { variantId: shoe } });
