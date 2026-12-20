@@ -33,6 +33,8 @@ export async function createApp(config: AppConfig): Promise<NestFastifyApplicati
 
   const app = await NestFactory.create<NestFastifyApplication>(AppModule.forRoot(config), adapter, {
     bufferLogs: true,
+    // Keeps the exact bytes of JSON bodies: webhook signatures are computed over them.
+    rawBody: true,
   });
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();

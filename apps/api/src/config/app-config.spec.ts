@@ -40,6 +40,25 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow(/DATABASE_URL[\s\S]*REDIS_URL|PORT/);
   });
 
+  it('leaves payments off when the Razorpay variables are empty', () => {
+    const env = { ...validEnv, RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '' };
+    expect(loadConfig(env).env.RAZORPAY_KEY_ID).toBeUndefined();
+  });
+
+  it('refuses partial or live Razorpay credentials', () => {
+    expect(() => loadConfig({ ...validEnv, RAZORPAY_KEY_ID: 'rzp_test_abc' })).toThrow(
+      /RAZORPAY_KEY_SECRET[\s\S]*RAZORPAY_WEBHOOK_SECRET/,
+    );
+    expect(() =>
+      loadConfig({
+        ...validEnv,
+        RAZORPAY_KEY_ID: 'rzp_live_abc',
+        RAZORPAY_KEY_SECRET: 'secret',
+        RAZORPAY_WEBHOOK_SECRET: 'webhook-secret-0123',
+      }),
+    ).toThrow(/test-mode/);
+  });
+
   it('requires a long AUTH_SECRET', () => {
     expect(() => loadConfig({ ...validEnv, AUTH_SECRET: 'short' })).toThrow(/AUTH_SECRET/);
   });

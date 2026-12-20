@@ -82,4 +82,15 @@ export class AppException extends HttpException {
   static rateLimited(message = 'Too many requests. Please try again later.'): AppException {
     return new AppException('RATE_LIMITED', message, HttpStatus.TOO_MANY_REQUESTS);
   }
+
+  /**
+   * Creates a 503 SERVICE_UNAVAILABLE error, e.g. when an external provider is down or
+   * not configured.
+   *
+   * @param message - The client-safe message.
+   * @returns The exception to throw.
+   */
+  static unavailable(message: string): AppException {
+    return new AppException('SERVICE_UNAVAILABLE', message, HttpStatus.SERVICE_UNAVAILABLE);
+  }
 }

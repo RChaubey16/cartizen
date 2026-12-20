@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { OrdersModule } from '../orders/orders.module.js';
+import { PAYMENT_PROVIDER } from './payment-provider.js';
+import { PaymentRefundService } from './payment-refund.service.js';
+import { PaymentService } from './payment.service.js';
+import { PaymentsController } from './payments.controller.js';
+import { RazorpayProvider } from './razorpay.provider.js';
+
+@Module({
+  imports: [OrdersModule],
+  controllers: [PaymentsController],
+  providers: [
+    PaymentService,
+    PaymentRefundService,
+    { provide: PAYMENT_PROVIDER, useClass: RazorpayProvider },
+  ],
+})
+export class PaymentsModule {}

@@ -10,7 +10,16 @@ const commaSeparated = z
       .filter(Boolean),
   );
 
-export const EnvSchema = z.object({
+/**
+ * Makes a variable optional, treating an empty value (as in .env.example) as not set.
+ *
+ * @param schema - The rule for a non-empty value.
+ * @returns A schema that yields undefined when the variable is missing or empty.
+ */
+const optional = (schema: z.ZodString) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+const EnvFieldsSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
@@ -28,6 +37,27 @@ export const EnvSchema = z.object({
   ORDER_PAYMENT_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
   /** How often to expire unpaid orders, in seconds. 0 turns the sweep off (tests). */
   ORDER_EXPIRY_SWEEP_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+  /** Where the storefront runs; used for links given to agents. */
+  WEB_APP_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
+  /** Razorpay test-mode credentials. Online payment is off unless all three are set. */
+  RAZORPAY_KEY_ID: optional(
+    z.string().regex(/^rzp_test_/, 'must be a test-mode key (rzp_test_…); live keys are refused'),
+  ),
+  RAZORPAY_KEY_SECRET: optional(z.string()),
+  RAZORPAY_WEBHOOK_SECRET: optional(z.string().min(16, 'must be at least 16 characters')),
+});
+
+export const EnvSchema = EnvFieldsSchema.superRefine((env, context) => {
+  const names = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'] as const;
+  const missing = names.filter((name) => !env[name]);
+  if (missing.length === 0 || missing.length === names.length) return;
+  for (const name of missing) {
+    context.addIssue({
+      code: 'custom',
+      path: [name],
+      message: 'set all RAZORPAY_* values or none',
+    });
+  }
 });
 
 export type Env = z.infer<typeof EnvSchema>;

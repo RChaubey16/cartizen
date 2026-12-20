@@ -20,6 +20,7 @@ import { AuthGuard } from './modules/identity/auth.guard.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { McpModule } from './modules/mcp/mcp.module.js';
 import { ObservabilityModule } from './modules/observability/observability.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({})
@@ -48,6 +49,7 @@ export class AppModule {
         CatalogModule,
         CartModule,
         OrdersModule,
+        PaymentsModule,
         AdminModule,
         McpModule,
       ],
