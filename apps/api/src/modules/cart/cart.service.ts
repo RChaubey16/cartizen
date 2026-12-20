@@ -168,13 +168,11 @@ export class CartService {
       await this.prisma.$transaction(async (tx) => {
         // Lock both carts in id order so concurrent merges can't deadlock.
         for (const id of [anonymousCartId, cartId].sort()) await this.lock(tx, id);
-        const [incoming, current] = await Promise.all([
-          tx.cartItem.findMany({
-            where: { cartId: anonymousCartId },
-            orderBy: { createdAt: 'asc' },
-          }),
-          tx.cartItem.findMany({ where: { cartId } }),
-        ]);
+        const incoming = await tx.cartItem.findMany({
+          where: { cartId: anonymousCartId },
+          orderBy: { createdAt: 'asc' },
+        });
+        const current = await tx.cartItem.findMany({ where: { cartId } });
         const byVariant = new Map(current.map((line) => [line.variantId, line]));
         let lineCount = current.length;
         for (const line of incoming) {
