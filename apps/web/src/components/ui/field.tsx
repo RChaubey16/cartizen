@@ -23,6 +23,8 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
 
 type FieldProps = ComponentProps<'input'> & {
   label: string;
+  /** Keeps the label for screen readers only. */
+  hideLabel?: boolean;
   hint?: ReactNode;
   error?: string | undefined;
   /** Shown inside the field before the text, e.g. "₹". */
@@ -38,6 +40,7 @@ type FieldProps = ComponentProps<'input'> & {
  */
 export function Field({
   label,
+  hideLabel = false,
   hint,
   error,
   prefix,
@@ -51,7 +54,7 @@ export function Field({
   const noteId = `${id}-note`;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', wrapperClassName)}>
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm font-semibold'}>
         {label}
       </label>
       <div className="relative">
@@ -66,11 +69,52 @@ export function Field({
         <input
           id={id}
           {...props}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error ? true : props['aria-invalid']}
           aria-describedby={error || hint ? noteId : undefined}
-          className={cn(inputClass, prefix && 'pl-8', className)}
+          className={cn(inputClass, className, prefix && 'pl-8')}
         />
       </div>
+      {error ? (
+        <FieldError id={noteId}>{error}</FieldError>
+      ) : (
+        hint && (
+          <p id={noteId} className="text-sm text-muted-foreground">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+type TextAreaProps = ComponentProps<'textarea'> & {
+  label: string;
+  hint?: string;
+  error?: string | undefined;
+};
+
+/**
+ * A labelled field for longer text.
+ *
+ * @param props - Label, hint, error and the usual textarea attributes.
+ * @returns The field.
+ */
+export function TextArea({ label, hint, error, className, ...props }: TextAreaProps) {
+  const id = useId();
+  const noteId = `${id}-note`;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={5}
+        {...props}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? noteId : undefined}
+        className={cn(inputClass, 'h-auto py-3 leading-normal', className)}
+      />
       {error ? (
         <FieldError id={noteId}>{error}</FieldError>
       ) : (

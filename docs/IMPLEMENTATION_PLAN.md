@@ -310,11 +310,11 @@ No frontend code is written until the design is back.
 
 ### 7.5 Admin
 
-- [ ] Dashboard, products table, product editor (variants, images, stock), categories, inventory adjustments + history, orders
+- [x] Dashboard, products table, product editor (variants, images, stock), categories, inventory adjustments + history, orders
 
 ### 7.6 End-to-end tests
 
-- [ ] Playwright journeys from doc §16: browse/search, product + variant, add to cart, register/login, sandbox checkout, order history, admin product create/update
+- [x] Playwright journeys from doc §16: browse/search, product + variant, add to cart, register/login, sandbox checkout, order history, admin product create/update
 
 **Exit criteria:** every screen in the design prompt is implemented; Playwright journeys pass in CI.
 

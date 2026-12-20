@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { expect, type Page, test as base } from '@playwright/test';
-import { API_URL, WEBHOOK_SECRET } from './env.ts';
+import { ADMIN, API_URL, WEBHOOK_SECRET } from './env.ts';
 import { clearRateLimits } from './redis.ts';
 
 export const PASSWORD = 'a-long-test-password';
@@ -205,4 +205,20 @@ export async function createToken(page: Page, name: string): Promise<string> {
   const token = await page.getByRole('dialog').getByText(/^ctz_/).textContent();
   await page.getByRole('button', { name: 'I’ve copied it' }).click();
   return token ?? '';
+}
+
+/**
+ * Signs in as the administrator that the test setup created.
+ *
+ * @param page - The page.
+ * @param next - The admin page to open.
+ * @returns Resolves once the page is open.
+ */
+export async function signInAsAdmin(page: Page, next = '/admin'): Promise<void> {
+  await clearRateLimits();
+  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Email').fill(ADMIN.email);
+  await page.getByLabel('Password').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(next);
 }

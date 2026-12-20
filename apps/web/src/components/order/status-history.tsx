@@ -6,6 +6,7 @@ export type HistoryEntry = {
   at: string;
   /** Who or what did it, or why. */
   detail?: string | null | undefined;
+  note?: string | null | undefined;
 };
 
 /**
@@ -37,6 +38,9 @@ export function StatusHistory({ entries }: { entries: HistoryEntry[] }) {
                 {dateTime(entry.at)}
                 {entry.detail && ` · ${entry.detail}`}
               </span>
+              {entry.note && (
+                <span className="text-sm break-words text-muted-foreground">{entry.note}</span>
+              )}
             </div>
           </li>
         );
