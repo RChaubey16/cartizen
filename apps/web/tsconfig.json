@@ -2,6 +2,7 @@
   "extends": "@cartizen/config/tsconfig/nextjs.json",
   "compilerOptions": {
     "jsx": "react-jsx",
+    "rootDir": ".",
     "paths": { "@/*": ["./src/*"] }
   },
   "include": [

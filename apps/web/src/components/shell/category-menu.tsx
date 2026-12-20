@@ -2,7 +2,9 @@
 
 import type { CategoryNode } from '@cartizen/contracts';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { NavigationMenu } from 'radix-ui';
+import { categoryPath } from '@/lib/categories';
 
 /**
  * The desktop category menu. A category's second level opens as a full-width panel, on
@@ -12,6 +14,7 @@ import { NavigationMenu } from 'radix-ui';
  * @returns The navigation, hidden below 1024 px.
  */
 export function CategoryMenu({ categories }: { categories: CategoryNode[] }) {
+  const slug = usePathname().match(/^\/categories\/([^/]+)/)?.[1];
   return (
     <NavigationMenu.Root
       aria-label="Categories"
@@ -21,7 +24,10 @@ export function CategoryMenu({ categories }: { categories: CategoryNode[] }) {
       <NavigationMenu.List className="flex items-center gap-4 text-sm font-medium xl:gap-7 xl:text-base">
         {categories.map((category) => (
           <NavigationMenu.Item key={category.id}>
-            <NavigationMenu.Trigger className="flex h-11 items-center whitespace-nowrap underline-offset-8 hover:underline data-[state=open]:underline">
+            <NavigationMenu.Trigger
+              data-current={slug !== undefined && categoryPath([category], slug).length > 0}
+              className="data-[current=true]:underline flex h-11 items-center whitespace-nowrap underline-offset-8 hover:underline data-[state=open]:underline"
+            >
               {category.name}
             </NavigationMenu.Trigger>
             <NavigationMenu.Content className="absolute inset-x-0 top-full animate-fade-in border-t bg-popover text-popover-foreground shadow-float">

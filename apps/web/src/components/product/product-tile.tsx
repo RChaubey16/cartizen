@@ -27,17 +27,24 @@ export function TileRating({ rating }: { rating: RatingSummary }) {
   );
 }
 
-type ProductTileProps = { product: ProductSummary; sizes?: string; priority?: boolean };
+type ProductTileProps = {
+  product: ProductSummary;
+  /** The category line, e.g. "Footwear · Sneakers". */
+  category: string;
+  sizes?: string;
+  priority?: boolean;
+};
 
 /**
  * A product in a grid: one link with image, name, category, price and rating. The second
  * image fades in on hover.
  *
- * @param props - The product, and how wide the tile is shown.
+ * @param props - The product, its category line, and how wide the tile is shown.
  * @returns The tile.
  */
 export function ProductTile({
   product,
+  category,
   sizes = '(min-width: 1440px) 25vw, (min-width: 768px) 33vw, 50vw',
   priority = false,
 }: ProductTileProps) {
@@ -68,7 +75,7 @@ export function ProductTile({
         <span className="line-clamp-2 leading-[1.4] font-medium underline-offset-4 group-hover:underline">
           {product.name}
         </span>
-        <span className="text-muted-foreground">{product.category.name}</span>
+        <span className="text-muted-foreground">{category}</span>
         <span className="num mt-0.5 font-medium">{priceRange(product.priceRange)}</span>
         <TileRating rating={product.rating} />
       </div>

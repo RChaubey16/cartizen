@@ -1,10 +1,11 @@
 import type { CategoryNode } from '@cartizen/contracts';
-import { Search } from 'lucide-react';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { getCategories } from '@/lib/api/server';
 import { AgentNotice } from './agent-notice';
 import { CategoryMenu } from './category-menu';
 import { HeaderActions } from './header-actions';
+import { HeaderSearch } from './header-search';
 import { MobileMenu } from './mobile-menu';
 import { MobileSearch } from './mobile-search';
 
@@ -36,18 +37,9 @@ export async function Header() {
         </div>
         <CategoryMenu categories={categories} />
         <div className="flex items-center lg:gap-2">
-          <form action="/search" role="search" className="relative hidden lg:block">
-            <Search className="absolute top-1/2 left-3 size-[18px] -translate-y-1/2" aria-hidden />
-            <input
-              type="search"
-              name="q"
-              required
-              maxLength={100}
-              aria-label="Search products"
-              placeholder="Search"
-              className="h-10 w-36 rounded-full bg-secondary pr-4 pl-10 placeholder:text-muted-foreground xl:w-[200px]"
-            />
-          </form>
+          <Suspense>
+            <HeaderSearch />
+          </Suspense>
           <MobileSearch categories={categories} />
           <HeaderActions />
         </div>

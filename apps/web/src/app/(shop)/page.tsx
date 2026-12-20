@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ProductTile } from '@/components/product/product-tile';
 import { Button } from '@/components/ui/button';
 import { getCategories, getProducts } from '@/lib/api/server';
+import { categoryPath } from '@/lib/categories';
 import { count } from '@/lib/format';
 
 const STEPS = [
@@ -26,6 +27,17 @@ const CAN = [
   'Prepare a checkout for you to confirm',
 ];
 const NEVER = ['Place an order', 'See your addresses', 'Pay for anything'];
+
+/**
+ * Names the top-level category a product is in.
+ *
+ * @param categories - The category tree.
+ * @param product - The product.
+ * @returns E.g. "Footwear" for a sneaker.
+ */
+function topCategory(categories: CategoryNode[], product: ProductSummary): string {
+  return categoryPath(categories, product.category.slug)[0]?.name ?? product.category.name;
+}
 
 /**
  * A section heading with a link to more.
@@ -77,17 +89,27 @@ function Hero() {
 /**
  * Featured products: a swipeable row on phones, a grid from 768 px.
  *
- * @param props - The products.
+ * @param props - The products and the category tree.
  * @returns The section.
  */
-function Featured({ products }: { products: ProductSummary[] }) {
+function Featured({
+  products,
+  categories,
+}: {
+  products: ProductSummary[];
+  categories: CategoryNode[];
+}) {
   return (
     <section className="page flex flex-col gap-4 pt-16 lg:gap-6 lg:pt-24">
       <SectionHeading title="Featured" href="/search?featured=true" label="View all" />
       <div className="relative -mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-4 md:gap-3 md:overflow-visible md:px-0">
         {products.map((product) => (
           <div key={product.id} className="w-[280px] shrink-0 snap-start md:w-auto">
-            <ProductTile product={product} sizes="(min-width: 768px) 25vw, 280px" />
+            <ProductTile
+              product={product}
+              category={topCategory(categories, product)}
+              sizes="(min-width: 768px) 25vw, 280px"
+            />
           </div>
         ))}
       </div>
@@ -223,13 +245,17 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      {featured.items.length > 0 && <Featured products={featured.items} />}
+      {featured.items.length > 0 && <Featured products={featured.items} categories={categories} />}
       <Categories categories={categories} />
       <section className="page flex flex-col gap-4 pt-16 lg:gap-6 lg:pt-24">
         <SectionHeading title="Just in" href="/search?sort=newest" label="See all new products" />
         <div className="grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-4 md:gap-x-3 md:gap-y-10">
           {newest.items.map((product) => (
-            <ProductTile key={product.id} product={product} />
+            <ProductTile
+              key={product.id}
+              product={product}
+              category={topCategory(categories, product)}
+            />
           ))}
         </div>
       </section>
