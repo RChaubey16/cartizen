@@ -46,3 +46,50 @@ jobs:
       # Testcontainers starts disposable Postgres and Redis on the runner's Docker.
       - name: Integration tests
         run: pnpm test:integration
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cartizen
+          POSTGRES_PASSWORD: cartizen
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U cartizen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      E2E_POSTGRES_URL: postgresql://cartizen:cartizen@localhost:5432/cartizen
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser
+        run: pnpm --filter @cartizen/web exec playwright install --with-deps chromium
+
+      # Payments are faked inside the API process, so no Razorpay keys are needed.
+      - name: Browser tests
+        run: pnpm test:e2e
+
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7
