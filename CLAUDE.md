@@ -7,7 +7,7 @@ Guidance for Claude Code when working in this repository.
 **Cartizen** is an e-commerce platform for human shoppers and AI agents. It is a modular-monolith
 pnpm/Turborepo monorepo:
 
-- `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query (built in Phase 7, after the backend)
+- `apps/web`: Next.js 16 (App Router), Tailwind 4, shadcn-style components, TanStack Query. Shop, account and admin
 - `apps/api`: NestJS on Fastify, REST at `/api/v1`, MCP (Streamable HTTP) at `/mcp`
 - `packages/database`: Prisma schema, migrations, client
 - `packages/contracts`: Zod schemas and DTO types shared by web, REST and MCP
@@ -125,9 +125,10 @@ async getUserById(userId: string): Promise<User> {
 cp .env.example .env         # first time only
 pnpm install                 # install dependencies and git hooks
 docker compose up -d         # start Postgres + Redis (ports bound to 127.0.0.1)
-pnpm dev                     # watch mode; API on http://localhost:4000
+pnpm dev                     # watch mode; shop on http://localhost:3000, API on http://localhost:4000
 pnpm lint | typecheck | test | build
 pnpm test:integration        # API integration tests (Testcontainers; needs Docker)
+pnpm test:e2e                # browser tests; builds both apps, uses its own database (needs Docker)
 pnpm format                  # Prettier
 pnpm --filter @cartizen/database migrate:dev -- --name <change>   # create + apply a migration
 pnpm --filter @cartizen/database migrate:deploy                   # apply pending migrations
@@ -202,6 +203,26 @@ Reference: `docs/MCP.md`.
 - Pass stored user text through `cleanText` / `limitText`, and say in the tool description that it is untrusted.
 - Every new tool needs a REST parity test. Bump `MCP_SERVER_VERSION` when the tool contract changes.
 
+## Web conventions
+
+- **Where data loads:** catalogue pages are server components that call `lib/api/server.ts`. Everything about a
+  user (cart, account, admin) loads in the browser with TanStack Query: hooks in `lib/api/queries.ts`, `cart.ts`
+  and `admin.ts`, requests through `api()` in `client.ts`, which adds cookies and the CSRF token.
+- **The server decides.** The web app never computes a price, total or status that counts. A payment is shown as
+  received only once the order's status says so.
+- **Shop and API must share one host in production.** The session cookie is host-bound, and `src/proxy.ts` looks
+  for it to send visitors to sign-in. That redirect and `AdminShell` are conveniences; the API enforces access.
+- Filters, sorting and pages live in the address, so lists can be shared and reloaded.
+- Use the components in `components/ui` and the tokens in `globals.css`. Status is always an icon with a word
+  (`StatusBadge`). Loading, missing and failed content goes through `LoadState` / `EmptyState`.
+- Forms use React Hook Form with the Zod schemas from contracts. Typed prices become minor units with `toMinor`.
+- The design in `docs/design/cartizen-design/` is the reference. Where it and the API differ, the API wins
+  (tokens start with `ctz_`, the MCP endpoint is `/mcp`).
+- Image hosts are listed twice: `next.config.ts` and `OPTIMIZED_IMAGE_HOSTS` in `product-image.tsx`.
+- **Browser tests** (`apps/web/e2e`) build the real app against a real API on their own ports, with the database
+  `cartizen_e2e` (dropped before each run) and Redis database 15. Razorpay is faked (`fake-razorpay.mjs`) but
+  webhooks are signed and real. Tag a test `@phone` to also run it at 390 px.
+
 ## Database notes
 
 - `products.search_vector` is maintained by a trigger, not a generated column (Prisma would see permanent drift).
@@ -228,7 +249,7 @@ Reference: `docs/MCP.md`.
 ## Workflow
 
 - Before starting work, check `docs/IMPLEMENTATION_PLAN.md` for the current phase. Tick its checkboxes as items land, in the same commit as the work.
-- **Backend first.** Phases 1–6 are backend only (API + MCP). Don't write frontend code (`apps/web`) before Checkpoint 2 is done.
+- Phases 1–7 (backend, then frontend) are built. Next is Phase 8, deployment.
 - **🚩 Checkpoint 1 (backend complete):** after Phase 6, write `docs/BACKEND_SUMMARY.md`, export the OpenAPI spec, then **stop and tell the user the backend is done.** Wait for their go-ahead.
 - **🚩 Checkpoint 2 (design handoff):** tell the user the frontend is starting, and generate `docs/design/DESIGN_PROMPT.md`, a self-contained prompt for Claude Design built from the real API, contracts and features (see the plan for its required contents). **Stop and wait** for the user to bring back the design, save it under `docs/design/`, and only then start Phase 7.
 - The frontend implements the design in `docs/design/`. Don't invent a different visual direction.

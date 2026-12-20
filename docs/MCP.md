@@ -49,7 +49,7 @@ Browser-based clients must run on an origin listed in `CORS_ORIGINS`.
 ### Act for a user
 
 The user creates an access token with `POST /api/v1/me/access-tokens` while signed in (the web app
-gets a page for this in Phase 7), and adds it to the connection:
+has a page for this: Account → Access tokens), and adds it to the connection:
 
 ```bash
 claude mcp add --transport http cartizen http://localhost:4000/mcp \

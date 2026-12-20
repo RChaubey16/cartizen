@@ -6,7 +6,7 @@ Cartizen is a full-stack e-commerce platform with a REST API for the web storefr
 [MCP](https://modelcontextprotocol.io) server that lets AI agents discover products, check
 availability and, with human confirmation, shop.
 
-**Status:** the backend is complete ([summary](docs/BACKEND_SUMMARY.md)); the web app comes next. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
+**Status:** the backend ([summary](docs/BACKEND_SUMMARY.md)) and the web app are built; deployment comes next. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 ## Architecture
 
@@ -37,7 +37,8 @@ cp .env.example .env     # local defaults; never commit .env
 pnpm install             # installs dependencies and git hooks
 docker compose up -d     # Postgres 16 + Redis 7 on localhost
 pnpm --filter @cartizen/database migrate:deploy
-pnpm dev                 # API on http://localhost:4000
+pnpm --filter @cartizen/database seed   # sample catalogue; replaces existing products
+pnpm dev                 # shop on http://localhost:3000, API on http://localhost:4000
 ```
 
 Check it's running:
@@ -65,15 +66,16 @@ ADMIN_EMAIL=you@example.com ADMIN_NAME="Your Name" ADMIN_PASSWORD='…' \
 
 ## Scripts
 
-| Command             | Description                 |
-| ------------------- | --------------------------- |
-| `pnpm dev`          | Run all apps in watch mode  |
-| `pnpm build`        | Build all packages and apps |
-| `pnpm lint`         | Lint all packages           |
-| `pnpm typecheck`    | Type-check all packages     |
-| `pnpm test`         | Run unit tests              |
-| `pnpm format`       | Format with Prettier        |
-| `pnpm format:check` | Check formatting            |
+| Command             | Description                                    |
+| ------------------- | ---------------------------------------------- |
+| `pnpm dev`          | Run all apps in watch mode                     |
+| `pnpm build`        | Build all packages and apps                    |
+| `pnpm lint`         | Lint all packages                              |
+| `pnpm typecheck`    | Type-check all packages                        |
+| `pnpm test`         | Run unit tests                                 |
+| `pnpm test:e2e`     | Run browser tests (needs Docker up and Chrome) |
+| `pnpm format`       | Format with Prettier                           |
+| `pnpm format:check` | Check formatting                               |
 
 ## Contributing
 
