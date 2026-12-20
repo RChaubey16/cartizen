@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { expect, type Page, test as base } from '@playwright/test';
 import { API_URL, WEBHOOK_SECRET } from './env.ts';
+import { clearRateLimits } from './redis.ts';
 
 export const PASSWORD = 'a-long-test-password';
 
@@ -34,14 +35,18 @@ export { expect };
  * @returns The new account's email address.
  */
 export async function register(page: Page): Promise<string> {
+  await clearRateLimits();
   const email = `shopper-${randomUUID().slice(0, 8)}@e2e.example`;
   if (!page.url().includes('/register')) {
     await page.getByRole('link', { name: 'Create an account' }).click();
   }
+  // Both forms have a password field, so wait until the right one is there.
+  await page.getByRole('heading', { name: 'Create an account' }).waitFor();
   await page.getByLabel('Name').fill('Priya Sharma');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await page.waitForURL((url) => url.pathname !== '/register');
   return email;
 }
 
@@ -146,4 +151,58 @@ export async function confirmPayment(payment: { orderId: string; amount: number 
     body,
   });
   expect(response.status).toBe(200);
+}
+
+/**
+ * Calls an MCP tool the way a connected agent does.
+ *
+ * @param token - The agent's access token.
+ * @param name - The tool.
+ * @param args - Its input.
+ * @returns The tool's structured result.
+ */
+export async function agentCall<T>(
+  token: string,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const response = await fetch(`${API_URL}/mcp`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }),
+  });
+  const text = await response.text();
+  // The answer is JSON, or one server-sent event that holds it.
+  const json = /^data: (\{.*\})$/m.exec(text)?.[1] ?? text;
+  const { result } = JSON.parse(json) as { result?: { structuredContent?: T; isError?: boolean } };
+  if (!result?.structuredContent || result.isError) throw new Error(`${name} failed: ${text}`);
+  return result.structuredContent;
+}
+
+/**
+ * Creates an access token through the account page.
+ *
+ * @param page - A signed-in page.
+ * @param name - The token's name.
+ * @returns The secret.
+ */
+export async function createToken(page: Page, name: string): Promise<string> {
+  await clearRateLimits();
+  await page.goto('/account/access-tokens?create');
+  await page.getByLabel('Name').fill(name);
+  await page.getByRole('button', { name: 'Create token' }).click();
+  await expect(page.getByRole('heading', { name: `“${name}” is ready` })).toBeVisible();
+  const token = await page.getByRole('dialog').getByText(/^ctz_/).textContent();
+  await page.getByRole('button', { name: 'I’ve copied it' }).click();
+  return token ?? '';
 }

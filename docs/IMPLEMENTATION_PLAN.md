@@ -297,16 +297,16 @@ No frontend code is written until the design is back.
 
 ### 7.3 Account
 
-- [ ] Login, register, profile, addresses (React Hook Form + Zod)
-- [ ] Order history and detail
-- [ ] Agent access tokens: create with scopes, list, revoke
-- [ ] Server-side route protection
+- [x] Login, register, profile, addresses (React Hook Form + Zod)
+- [x] Order history and detail
+- [x] Agent access tokens: create with scopes, list, revoke
+- [x] Server-side route protection
 
 ### 7.4 Cart and checkout
 
-- [ ] Cart page/drawer (optimistic updates, with the server as the authority)
-- [ ] Checkout, the Razorpay widget, confirmation; the success redirect is **not** treated as proof of payment
-- [ ] Confirmation page for agent-initiated checkouts
+- [x] Cart page/drawer (optimistic updates, with the server as the authority)
+- [x] Checkout, the Razorpay widget, confirmation; the success redirect is **not** treated as proof of payment
+- [x] Confirmation page for agent-initiated checkouts
 
 ### 7.5 Admin
 

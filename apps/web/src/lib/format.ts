@@ -79,3 +79,23 @@ export function optionText(attributes: Record<string, string>): string {
     .map(([, value]) => value)
     .join(' · ');
 }
+
+/**
+ * Formats a moment.
+ *
+ * @param iso - An ISO timestamp.
+ * @returns E.g. "20 Dec 2026, 10:42".
+ */
+export function dateTime(iso: string): string {
+  return `${date(iso)}, ${time(iso)}`;
+}
+
+/**
+ * Formats a moment that is often recent.
+ *
+ * @param iso - An ISO timestamp.
+ * @returns E.g. "Today, 10:42", or just the date when it was another day.
+ */
+export function recent(iso: string): string {
+  return date(iso) === date(new Date().toISOString()) ? `Today, ${time(iso)}` : date(iso);
+}

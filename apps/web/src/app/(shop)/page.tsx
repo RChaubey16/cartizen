@@ -1,6 +1,7 @@
 import type { CategoryNode, ProductSummary } from '@cartizen/contracts';
 import { Check, X } from 'lucide-react';
 import Link from 'next/link';
+import { Abilities, AGENT_CAN, AGENT_NEVER } from '@/components/agent/abilities';
 import { ProductTile } from '@/components/product/product-tile';
 import { Button } from '@/components/ui/button';
 import { getCategories, getProducts } from '@/lib/api/server';
@@ -21,12 +22,6 @@ const STEPS = [
     text: 'The agent sends you a link. You check the items, choose an address, confirm, then pay.',
   },
 ];
-const CAN = [
-  'See and change your cart',
-  'See the status of your orders',
-  'Prepare a checkout for you to confirm',
-];
-const NEVER = ['Place an order', 'See your addresses', 'Pay for anything'];
 
 /**
  * Names the top-level category a product is in.
@@ -151,36 +146,6 @@ function Categories({ categories }: { categories: CategoryNode[] }) {
 }
 
 /**
- * What an agent may or may never do.
- *
- * @param props - The heading, the list and its icon.
- * @returns The list.
- */
-function Abilities({
-  title,
-  items,
-  icon: Icon,
-}: {
-  title: string;
-  items: string[];
-  icon: typeof Check;
-}) {
-  return (
-    <div className="flex flex-col gap-2.5">
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <ul className="flex flex-col gap-2.5 text-[15px] leading-[1.45] text-[#D4D4D4]">
-        {items.map((item) => (
-          <li key={item} className="flex gap-2">
-            <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {item}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/**
  * Explains shopping with an agent. Always dark, in both themes.
  *
  * @returns The section.
@@ -222,8 +187,8 @@ function AgentSection() {
             ))}
           </ol>
           <div className="grid gap-6 sm:grid-cols-2">
-            <Abilities title="An agent can" items={CAN} icon={Check} />
-            <Abilities title="An agent can never" items={NEVER} icon={X} />
+            <Abilities title="An agent can" items={AGENT_CAN} icon={Check} />
+            <Abilities title="An agent can never" items={AGENT_NEVER} icon={X} />
           </div>
         </div>
       </div>

@@ -1,24 +1,33 @@
 'use client';
 
 import type {
+  AccessToken,
+  AccessTokenListResponse,
   Address,
   AddressListResponse,
+  AgentCheckout,
   AgentCheckoutListResponse,
   Cart,
   CurrentUser,
   Order,
+  OrderListResponse,
   OrderPaymentResponse,
+  OrderStatus,
 } from '@cartizen/contracts';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { api, loadSession } from './client';
 
 /** Cache keys, in one place so writes refresh the right data. */
 export const queryKeys = {
   user: ['user'],
   cart: ['cart'],
+  accessTokens: ['access-tokens'],
   agentCheckouts: ['agent-checkouts'],
+  agentCheckout: (id: string) => ['agent-checkouts', id],
+  orderAgentCheckout: (orderId: string) => ['agent-checkouts', 'order', orderId],
   addresses: ['addresses'],
   orders: ['orders'],
+  orderList: (status: OrderStatus | undefined, page: number) => ['orders', 'list', status, page],
   order: (id: string) => ['orders', id],
   orderPayment: (id: string) => ['orders', id, 'payment'],
 } as const;
@@ -106,5 +115,72 @@ export function useOrderPayment(
     queryKey: queryKeys.orderPayment(id),
     queryFn: async () => (await api<OrderPaymentResponse>('GET', `/orders/${id}/payment`)).payment,
     enabled,
+  });
+}
+
+/** How many orders a page of the order history holds. */
+export const ORDERS_PER_PAGE = 10;
+
+/**
+ * Loads a page of the signed-in user's orders, newest first.
+ *
+ * @param status - Only orders with this status; undefined for all.
+ * @param page - The page, from 1.
+ * @returns The orders; the previous page stays visible while the next one loads.
+ */
+export function useOrders(
+  status: OrderStatus | undefined,
+  page: number,
+): UseQueryResult<OrderListResponse> {
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(ORDERS_PER_PAGE),
+    ...(status ? { status } : {}),
+  });
+  return useQuery({
+    queryKey: queryKeys.orderList(status, page),
+    queryFn: () => api<OrderListResponse>('GET', `/orders?${query}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Loads the signed-in user's access tokens, without their secrets.
+ *
+ * @returns The tokens, also expired and revoked ones.
+ */
+export function useAccessTokens(): UseQueryResult<AccessToken[]> {
+  return useQuery({
+    queryKey: queryKeys.accessTokens,
+    queryFn: async () => (await api<AccessTokenListResponse>('GET', '/me/access-tokens')).items,
+  });
+}
+
+/**
+ * Loads one checkout that an agent prepared.
+ *
+ * @param id - The checkout's id.
+ * @returns The checkout; checked every 15 seconds while it waits, since an agent can replace it.
+ */
+export function useAgentCheckout(id: string): UseQueryResult<AgentCheckout> {
+  return useQuery({
+    queryKey: queryKeys.agentCheckout(id),
+    queryFn: () => api<AgentCheckout>('GET', `/me/agent-checkouts/${id}`),
+    refetchInterval: ({ state }) => (state.data?.status === 'PENDING' ? 15_000 : false),
+  });
+}
+
+/**
+ * Finds the agent checkout that an order came from.
+ *
+ * @param orderId - The order's id.
+ * @returns The checkout, or null when the user placed the order without an agent.
+ */
+export function useOrderAgentCheckout(orderId: string): UseQueryResult<AgentCheckout | null> {
+  return useQuery({
+    queryKey: queryKeys.orderAgentCheckout(orderId),
+    queryFn: async () =>
+      (await api<AgentCheckoutListResponse>('GET', `/me/agent-checkouts?orderId=${orderId}`))
+        .items[0] ?? null,
   });
 }

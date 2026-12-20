@@ -31,6 +31,8 @@ type OverlayProps = {
   onOpenChange?: (open: boolean) => void;
   /** Stays in view below the scrolling content, e.g. for buttons. */
   footer?: ReactNode;
+  /** Ignores Escape and clicks outside, for content that can't be shown again. */
+  persistent?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -51,6 +53,7 @@ export function Overlay({
   open,
   onOpenChange,
   footer,
+  persistent = false,
   className,
   children,
 }: OverlayProps) {
@@ -64,6 +67,17 @@ export function Overlay({
       <Radix.Portal>
         <Radix.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <Radix.Content
+          onOpenAutoFocus={(event) => {
+            // Forms start at their first field instead of the close button.
+            const field =
+              side === 'form' &&
+              (event.currentTarget as HTMLElement).querySelector<HTMLElement>('input, select');
+            if (!field) return;
+            event.preventDefault();
+            field.focus();
+          }}
+          onEscapeKeyDown={(event) => persistent && event.preventDefault()}
+          onInteractOutside={(event) => persistent && event.preventDefault()}
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
             'fixed z-50 flex flex-col bg-popover text-popover-foreground shadow-overlay outline-none',

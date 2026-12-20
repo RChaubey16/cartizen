@@ -1,7 +1,6 @@
 'use client';
 
 import type { Order, PaymentSession } from '@cartizen/contracts';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
   CircleAlert,
@@ -15,16 +14,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toastError } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/error';
-import { queryKeys, useOrder, useOrderPayment, useUser } from '@/lib/api/queries';
+import { useOrder, useOrderPayment, useUser } from '@/lib/api/queries';
 import { cn } from '@/lib/cn';
 import { count, price, time } from '@/lib/format';
 import { openPaymentWindow } from '@/lib/razorpay';
+import { CancelOrder } from './cancel-order';
 import { Countdown, useSecondsLeft } from './countdown';
 import { LineItems } from './line-items';
 import { Totals } from './totals';
@@ -94,24 +92,7 @@ function State({
  * @returns The summary.
  */
 function Summary({ order, cancellable }: { order: Order; cancellable: boolean }) {
-  const queryClient = useQueryClient();
   const { shippingAddress: to } = order;
-
-  /**
-   * Cancels the order, which releases its items.
-   *
-   * @returns Resolves once it is cancelled; rejects after showing what went wrong.
-   */
-  async function cancel(): Promise<void> {
-    try {
-      const updated = await api<Order>('POST', `/orders/${order.id}/cancel`, {});
-      queryClient.setQueryData(queryKeys.order(order.id), updated);
-    } catch (error) {
-      toastError('Couldn’t cancel the order', error);
-      throw error;
-    }
-  }
-
   const content = (
     <>
       <LineItems items={order.items} />
@@ -146,7 +127,8 @@ function Summary({ order, cancellable }: { order: Order; cancellable: boolean })
         {content}
       </div>
       {cancellable && (
-        <ConfirmDialog
+        <CancelOrder
+          orderId={order.id}
           trigger={
             <button
               type="button"
@@ -155,12 +137,6 @@ function Summary({ order, cancellable }: { order: Order; cancellable: boolean })
               Cancel this order
             </button>
           }
-          title="Cancel this order?"
-          description="Your items are released for others to buy. This can’t be undone."
-          cancelLabel="Keep order"
-          confirmLabel="Cancel order"
-          busyLabel="Cancelling…"
-          onConfirm={cancel}
         />
       )}
     </aside>

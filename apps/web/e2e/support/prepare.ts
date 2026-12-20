@@ -3,9 +3,9 @@
  * Playwright runs this as its first web server (see playwright.config.ts).
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { connect } from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { ADMIN, API_ENV, databaseUrl, E2E_DATABASE, REDIS, ROOT } from './env.ts';
+import { ADMIN, API_ENV, databaseUrl, E2E_DATABASE, ROOT } from './env.ts';
+import { flushRedis } from './redis.ts';
 
 const DATABASE = `${ROOT}packages/database`;
 const API = `${ROOT}apps/api`;
@@ -25,21 +25,6 @@ function pnpm(cwd: string, args: string[], env: Record<string, string>, input = 
     env: { ...process.env, ...env },
     input,
     stdio: ['pipe', 'ignore', 'inherit'],
-  });
-}
-
-/**
- * Empties the Redis database of the tests, which also resets the rate limits.
- *
- * @returns Resolves once Redis has answered.
- */
-function flushRedis(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const socket = connect(Number(REDIS.port || 6379), REDIS.hostname);
-    socket.on('error', reject);
-    socket.on('close', () => resolve());
-    socket.end(`SELECT ${REDIS.pathname.slice(1)}\r\nFLUSHDB\r\nQUIT\r\n`);
-    socket.resume();
   });
 }
 

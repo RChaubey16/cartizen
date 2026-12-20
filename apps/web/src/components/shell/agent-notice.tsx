@@ -15,7 +15,7 @@ export function AgentNotice() {
   if (!waiting) return null;
   return (
     <div className="bg-secondary text-sm">
-      <div className="page flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-2 lg:justify-center">
+      <div className="page flex min-h-10 items-center gap-3 py-2 lg:justify-center">
         <Clock className="size-4 shrink-0" aria-hidden />
         <span>
           <strong className="font-semibold">{waiting.agent.name}</strong> prepared a checkout for
@@ -23,9 +23,9 @@ export function AgentNotice() {
         </span>
         <Link
           href={`/agent-checkouts/${waiting.id}`}
-          className="font-semibold underline underline-offset-4"
+          className="shrink-0 py-1 font-semibold underline underline-offset-4"
         >
-          Review checkout
+          Review<span className="sr-only md:not-sr-only"> checkout</span>
         </Link>
       </div>
     </div>

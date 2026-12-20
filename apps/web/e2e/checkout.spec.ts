@@ -78,6 +78,7 @@ test('forms say what to fix, and sign-in returns to the page asked for', async (
   await page.goto('/checkout');
   await expect(page).toHaveURL('/sign-in?next=%2Fcheckout');
   await page.getByRole('link', { name: 'Create an account' }).click();
+  await page.getByRole('heading', { name: 'Create an account' }).waitFor();
   await page.getByLabel('Password').fill('short');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('Fix the 3 fields below to continue.')).toBeVisible();
