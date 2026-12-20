@@ -19,6 +19,8 @@ Key docs (read before starting a phase):
 - `docs/Cartizen_Technical_Architecture.md`: architecture, the source of truth
 - `docs/IMPLEMENTATION_PLAN.md`: phased plan and progress checkboxes
 - `docs/MCP.md`: MCP server setup, tool reference and limits
+- `docs/PAYMENTS.md`: payment flow and Razorpay setup
+- `docs/BACKEND_SUMMARY.md`: what the backend offers, and its known gaps
 
 ## Git and commits (MANDATORY)
 
@@ -131,6 +133,7 @@ pnpm --filter @cartizen/database migrate:dev -- --name <change>   # create + app
 pnpm --filter @cartizen/database migrate:deploy                   # apply pending migrations
 pnpm --filter @cartizen/database seed                             # replace catalogue with seed data
 ADMIN_EMAIL=… ADMIN_NAME=… ADMIN_PASSWORD=… pnpm --filter @cartizen/api admin:create  # create/promote an admin
+pnpm --filter @cartizen/api openapi:export                        # update docs/api/openapi.json after an API change (CI checks it)
 TEST_LOG_LEVEL=error pnpm test:integration                     # show API error logs in integration tests
 ```
 
@@ -145,9 +148,11 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 - `identity` (sessions, passwords, `AuthGuard`) → `users` (`/me`, addresses) uses `identity`.
 - `cart` → uses `catalog` and `inventory`. Carts store only variant + quantity; prices and stock are read live on every view.
 - `orders` → uses `cart`, `catalog`, `inventory`, `users` (addresses) and `audit`. `CheckoutService` places orders; `OrderService` owns every status change (through `ORDER_TRANSITIONS` in `order-state.ts`) and the unpaid-order expiry.
-- `identity` imports `cart` only to merge an anonymous cart at login/register.
+- `payments` → uses `orders`. Webhooks move orders to `PAID`/`REFUNDED` through `OrderService.applyPayment`.
+- `agents` → uses `cart`, `orders` and `audit`. What an AI agent may do for a user, plus the user's confirmation of agent checkouts.
+- `identity` (also access tokens) imports `cart` only to merge an anonymous cart at login/register.
 - `admin` is transport only: `ADMIN`-only controllers over the catalog, inventory, orders and audit services.
-- `mcp` is transport only: the `/mcp` endpoint and its tools, over `catalog`.
+- `mcp` is transport only: the `/mcp` endpoint and its tools, over `catalog` and `agents` (tokens come from `identity`).
 - **Listable product** = `ACTIVE` with at least one active variant (`PUBLIC_PRODUCT_WHERE`). The same rule is in the search SQL.
 - **Cache:** product content and the category tree only. Stock and visibility are always read live. Call `ProductService.invalidate()` / `CategoryService.invalidate()` after writes.
 
@@ -171,13 +176,29 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 - Orders change status only through `OrderService` (row lock + `decideTransition` + `OrderEvent`); cancelling or expiring an unpaid order releases its stock. Admin changes are audited.
 - Idempotent endpoints use `IdempotencyService` (`find` before the work, `save` after it, same transaction). A key reused with a different body is `CONFLICT`.
 
+## Payment conventions
+
+Reference: `docs/PAYMENTS.md`.
+
+- Only a verified webhook marks an order paid. Never trust the browser's success callback.
+- Call `PaymentProvider` outside transactions. Razorpay-specific code stays in `razorpay.provider.ts`.
+- `PaymentEvent` makes webhooks idempotent; it is inserted in the same transaction as their effects. Never store or log webhook payloads (personal data).
+- Background jobs extend `SweepJob` and must be safe to run on several instances at once.
+
+## Agent access conventions
+
+- Access tokens (`ctz_…`) work on `/mcp` only, never on REST. Anything that needs a human (confirming, tokens, addresses) is session-only REST.
+- Services in `agents` take an `AgentContext` and call `assertScope` first; listing tools by scope is only a convenience.
+- Agent writes pass `toActor(agent)` so the audit entry carries the token id.
+- Agents never see addresses or phone numbers.
+
 ## MCP conventions
 
 Reference: `docs/MCP.md`.
 
 - SDK v2 (`@modelcontextprotocol/server`), stateless: each request builds a fresh server in `McpServerService`. One tool list serves both the 2026 and 2025 protocols; integration tests run on both.
 - Tool schemas live in `packages/contracts/src/mcp/`. Inputs are `z.strictObject` without coercion. Map outputs field by field in `mcp.mapper.ts`.
-- Define tools with `defineTool`. Throw `AppException` as usual; `McpServerService` maps errors, so never let the SDK see a raw one (it shows the message to the agent).
+- Define tools with `definePublicTool` (anonymous, read-only) or `defineAgentTool` (needs a scope). Throw `AppException` as usual; `McpServerService` maps errors, so never let the SDK see a raw one (it shows the message to the agent).
 - Pass stored user text through `cleanText` / `limitText`, and say in the tool description that it is untrusted.
 - Every new tool needs a REST parity test. Bump `MCP_SERVER_VERSION` when the tool contract changes.
 

@@ -4,15 +4,16 @@ Cartizen exposes its catalogue to AI agents through the
 [Model Context Protocol](https://modelcontextprotocol.io). The tools call the same application
 services as the REST API, so both always give the same answers.
 
-|                |                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| Endpoint       | `POST /mcp` (local: `http://localhost:4000/mcp`)                                                  |
-| Transport      | Streamable HTTP, stateless (no session id; `GET` and `DELETE` answer 405)                         |
-| Protocol       | `2026-07-28`, and older clients that start with `initialize` (tested: `2025-06-18`, `2025-11-25`) |
-| Authentication | None: every tool is read-only and returns public data only                                        |
-| Server version | `1.0.0` (semver of the tool contract)                                                             |
+|                |                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Endpoint       | `POST /mcp` (local: `http://localhost:4000/mcp`)                                                    |
+| Transport      | Streamable HTTP, stateless (no session id; `GET` and `DELETE` answer 405)                           |
+| Protocol       | `2026-07-28`, and older clients that start with `initialize` (tested: `2025-06-18`, `2025-11-25`)   |
+| Authentication | Optional. Anonymous callers get the catalogue tools; a Cartizen access token adds the account tools |
+| Server version | `1.1.0` (semver of the tool contract)                                                               |
 
-Carts, orders and accounts are not available through MCP yet.
+An agent can fill a cart and prepare a checkout, but it can never place an order: only the signed-in
+user can confirm.
 
 ## Connect
 
@@ -45,10 +46,32 @@ npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport 
 
 Browser-based clients must run on an origin listed in `CORS_ORIGINS`.
 
+### Act for a user
+
+The user creates an access token with `POST /api/v1/me/access-tokens` while signed in (the web app
+gets a page for this in Phase 7), and adds it to the connection:
+
+```bash
+claude mcp add --transport http cartizen http://localhost:4000/mcp \
+  --header "Authorization: Bearer ctz_…"
+```
+
+| Scope               | Allows                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `cart:write`        | `get_cart`, `create_cart`, `add_item_to_cart`, `update_cart_item`, `remove_cart_item` |
+| `checkout:initiate` | `begin_checkout`                                                                      |
+| `orders:read`       | `get_order_status`                                                                    |
+
+There is no `catalog:read` scope, because the catalogue is public. Tokens are shown once, expire
+(90 days by default, at most 365) and can be revoked at any time, which takes effect at once. An
+invalid token is answered with 401, not treated as anonymous.
+
 ## Tools
 
 Arguments are strict: an unknown or wrongly typed argument is an error. The exact JSON Schemas come
-from `tools/list`; their source is `packages/contracts/src/mcp/tools.ts`.
+from `tools/list`; their source is `packages/contracts/src/mcp/`.
+
+### Catalogue
 
 | Tool                      | Arguments                                                                                                   | Returns                                                                     | Same as REST                  |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
@@ -62,6 +85,30 @@ from `tools/list`; their source is `packages/contracts/src/mcp/tools.ts`.
 
 **Money** is in integer minor units: `249900` INR is ₹2,499.00. Results also carry a formatted
 `display` string. `minPrice` and `maxPrice` use minor units too.
+
+### Account (access token needed)
+
+| Tool               | Arguments                                | Returns                                               | Same as REST                 |
+| ------------------ | ---------------------------------------- | ----------------------------------------------------- | ---------------------------- |
+| `get_cart`         | none                                     | The user's cart with live prices, stock and issues    | `GET /cart`                  |
+| `create_cart`      | none                                     | The user's cart, created if needed                    | –                            |
+| `add_item_to_cart` | `variantId`, `quantity?` (default 1)     | The cart                                              | `POST /cart/items`           |
+| `update_cart_item` | `itemId`, `quantity`                     | The cart                                              | `PATCH /cart/items/:id`      |
+| `remove_cart_item` | `itemId`                                 | The cart                                              | `DELETE /cart/items/:id`     |
+| `begin_checkout`   | none                                     | `checkoutId`, total, `expiresAt` and a `confirmUrl`   | –                            |
+| `get_order_status` | `orderNumber` or `checkoutId` (just one) | Checkout and order status; never the address or phone | `GET /orders/:id`, shortened |
+
+**Checkout with human confirmation**
+
+1. `begin_checkout` stores a snapshot of the cart for one hour. It creates no order and reserves no
+   stock. A new one replaces the previous one.
+2. The agent gives the user the `confirmUrl`. Signed in, the user reviews the items, chooses the
+   address and confirms (`POST /api/v1/me/agent-checkouts/:id/confirm`) or rejects. Access tokens
+   are not accepted there.
+3. If the cart, a price or the stock changed in the meantime, confirming fails with `CONFLICT` and
+   the agent has to prepare a new checkout.
+4. The order is then paid like any other ([payments](PAYMENTS.md)). The agent follows it with
+   `get_order_status`.
 
 ### Example
 
@@ -129,6 +176,10 @@ Invalid arguments are answered by the MCP SDK with a plain message naming the ar
   and may try to instruct an agent. Tool descriptions and server instructions say so, and invisible
   characters that could hide text are removed. This lowers the risk but can't remove it: clients
   must still treat this text as data.
+- **Tokens.** Only hashes are stored. Tokens work on `/mcp` only, never on the REST API, so an agent
+  can't confirm its own checkout or create more tokens. Scope and ownership are checked in the
+  application services.
+- Every change an agent makes is written to the audit log with its token id.
 - Only listable products are visible, and results contain only the documented fields.
 - Unexpected errors are logged on the server and reported to the agent as `INTERNAL_ERROR`.
 - Browser requests from origins outside `CORS_ORIGINS` are rejected, including same-host ones (DNS
@@ -138,8 +189,8 @@ Invalid arguments are answered by the MCP SDK with a plain message naming the ar
 
 ## Adding a tool
 
-1. Add strict input and output schemas to `packages/contracts/src/mcp/tools.ts`.
-2. Define the tool with `defineTool` in `apps/api/src/modules/mcp`. It only maps input to an
+1. Add strict input and output schemas to `packages/contracts/src/mcp/`.
+2. Define the tool with `definePublicTool` or `defineAgentTool` in `apps/api/src/modules/mcp`. It only maps input to an
    application service and the answer back.
 3. Add a REST parity case to `apps/api/test/mcp.int-spec.ts`.
 4. Bump `MCP_SERVER_VERSION` and update this page.

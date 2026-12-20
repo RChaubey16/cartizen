@@ -6,7 +6,7 @@ Cartizen is a full-stack e-commerce platform with a REST API for the web storefr
 [MCP](https://modelcontextprotocol.io) server that lets AI agents discover products, check
 availability and, with human confirmation, shop.
 
-**Status:** under active development. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
+**Status:** the backend is complete ([summary](docs/BACKEND_SUMMARY.md)); the web app comes next. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 ## Architecture
 
@@ -47,11 +47,13 @@ curl localhost:4000/health/ready   # {"status":"ok","checks":{...}}
 open http://localhost:4000/api/docs # Swagger UI
 ```
 
-Connect an AI agent to the read-only MCP server ([setup and tool reference](docs/MCP.md)):
+Connect an AI agent ([setup, access tokens and tool reference](docs/MCP.md)):
 
 ```bash
 claude mcp add --transport http cartizen http://localhost:4000/mcp
 ```
+
+Online payment is off until you add Razorpay test keys ([payments](docs/PAYMENTS.md)).
 
 Create an admin account (the API only ever creates customers). Pass the password
 through the environment so it stays out of shell history:
