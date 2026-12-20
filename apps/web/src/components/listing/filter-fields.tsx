@@ -22,6 +22,16 @@ export function PriceFields({ listing, onChange }: FilterProps) {
   const [min, setMin] = useState(listing.min?.toLocaleString('en-IN') ?? '');
   const [max, setMax] = useState(listing.max?.toLocaleString('en-IN') ?? '');
   const [error, setError] = useState<string>();
+  const [applied, setApplied] = useState({ min: listing.min, max: listing.max });
+
+  // Follow changes made elsewhere, such as "Clear all". Our own changes are already in the
+  // fields, and must not disturb someone typing in the other one.
+  if (listing.min !== applied.min || listing.max !== applied.max) {
+    setApplied({ min: listing.min, max: listing.max });
+    setMin(listing.min?.toLocaleString('en-IN') ?? '');
+    setMax(listing.max?.toLocaleString('en-IN') ?? '');
+    setError(undefined);
+  }
 
   /**
    * Applies the range if it makes sense, and says what is wrong if it doesn't.
@@ -41,6 +51,7 @@ export function PriceFields({ listing, onChange }: FilterProps) {
     }
     setError(undefined);
     if (low !== listing.min || high !== listing.max) {
+      setApplied({ min: low, max: high });
       onChange({ ...listing, min: low, max: high, page: 1 });
     }
   }
@@ -132,7 +143,7 @@ export function FilterFields({ listing, onChange, parent, name }: FilterFieldsPr
         </Group>
       )}
       <Group title="Price">
-        <PriceFields key={`${listing.min}-${listing.max}`} listing={listing} onChange={onChange} />
+        <PriceFields listing={listing} onChange={onChange} />
       </Group>
       <Group title="Availability">
         <Choice

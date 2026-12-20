@@ -291,9 +291,9 @@ No frontend code is written until the design is back.
 
 ### 7.2 Storefront
 
-- [ ] Home, listing/category pages (filters/sort/pagination in the URL, SSR), search, product detail
-- [ ] Loading skeletons, empty and error states; accessible and responsive
-- [ ] `next/image` with configured remote patterns; metadata/OG tags for SEO
+- [x] Home, listing/category pages (filters/sort/pagination in the URL, SSR), search, product detail
+- [x] Loading skeletons, empty and error states; accessible and responsive
+- [x] `next/image` with configured remote patterns; metadata/OG tags for SEO
 
 ### 7.3 Account
 

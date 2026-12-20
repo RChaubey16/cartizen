@@ -9,9 +9,6 @@ export type ValueState =
   | { kind: 'sold-out' }
   | { kind: 'not-made' };
 
-/** The most one order may contain of a variant. */
-export const MAX_QUANTITY = 10;
-
 /**
  * Tells whether an option is a color, however it is spelled.
  *

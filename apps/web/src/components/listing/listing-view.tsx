@@ -4,7 +4,7 @@ import type { CategoryNode, ProductSort } from '@cartizen/contracts';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Popover } from 'radix-ui';
-import { type ReactNode, useState, useTransition } from 'react';
+import { type ReactNode, useOptimistic, useState, useTransition } from 'react';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/format';
@@ -66,9 +66,17 @@ type ListingViewProps = {
  * @param props - The listing, its total, and the rendered tiles and pager.
  * @returns The results area.
  */
-export function ListingView({ listing, total, parent, children, pagination }: ListingViewProps) {
+export function ListingView({
+  listing: loaded,
+  total,
+  parent,
+  children,
+  pagination,
+}: ListingViewProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Controls follow a choice at once, while the server still works on the results.
+  const [listing, setListing] = useOptimistic(loaded);
   const [panelOpen, setPanelOpen] = useState(true);
   const chips = activeFilters(listing);
   const withPanel = parent !== null && panelOpen;
@@ -80,7 +88,10 @@ export function ListingView({ listing, total, parent, children, pagination }: Li
    * @returns Nothing; the new results load in the background.
    */
   function show(next: Listing): void {
-    startTransition(() => router.push(listingHref(next), { scroll: false }));
+    startTransition(() => {
+      setListing(next);
+      router.push(listingHref(next), { scroll: false });
+    });
   }
 
   const sortOptions = listing.q
@@ -125,11 +136,7 @@ export function ListingView({ listing, total, parent, children, pagination }: Li
                     sideOffset={8}
                     className="z-50 w-72 animate-fade-in rounded-md border bg-popover p-4 shadow-float"
                   >
-                    <PriceFields
-                      key={`${listing.min}-${listing.max}`}
-                      listing={listing}
-                      onChange={show}
-                    />
+                    <PriceFields listing={listing} onChange={show} />
                   </Popover.Content>
                 </Popover.Portal>
               </Popover.Root>
