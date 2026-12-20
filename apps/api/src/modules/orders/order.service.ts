@@ -225,11 +225,34 @@ export class OrderService {
   }
 
   /**
-   * Applies one status change in a transaction: locks the order, asks the state
-   * machine, updates the status and its timestamp, records the history entry,
-   * releases stock when required, and runs any extra step (e.g. audit) in the
-   * same transaction. Throws NOT_FOUND for unknown orders and CONFLICT for
-   * forbidden changes.
+   * Records a confirmed payment or refund on the order, inside the caller's transaction
+   * so it commits together with the payment record. An order that can't take the change
+   * (e.g. paid after it expired) is left as it is.
+   *
+   * @param tx - The open transaction.
+   * @param orderId - The order.
+   * @param status - PAID, or REFUNDED after a full refund.
+   * @returns True when the order changed, false when its status doesn't allow it.
+   */
+  async applyPayment(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    status: 'PAID' | 'REFUNDED',
+  ): Promise<boolean> {
+    const reason = status === 'PAID' ? 'Payment received' : 'Payment refunded';
+    try {
+      await this.applyStatus(tx, orderId, status, { role: 'system', userId: null }, reason);
+      return true;
+    } catch (error) {
+      // The state machine refuses before anything is written, so the transaction is intact.
+      if (error instanceof AppException && error.code === 'CONFLICT') return false;
+      throw error;
+    }
+  }
+
+  /**
+   * Applies one status change in its own transaction, together with any extra step
+   * (e.g. audit). Throws like applyStatus.
    *
    * @param orderId - The order.
    * @param to - The target status.
@@ -246,40 +269,64 @@ export class OrderService {
     extra?: (tx: Prisma.TransactionClient, from: OrderStatus) => Promise<void>,
   ): Promise<OrderRow> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-      const order = await tx.order.findUnique({
-        where: { id: orderId },
-        include: { items: { select: { variantId: true, quantity: true } } },
-      });
-      if (!order) throw AppException.notFound('Order not found');
-
-      const decision = decideTransition(order.status, to, by.role);
-      if (!decision.allowed) throw AppException.conflict(decision.reason);
-
-      const now = new Date();
-      await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: to,
-          ...(to === 'PAID' ? { paidAt: now } : {}),
-          ...(to === 'FULFILLED' ? { fulfilledAt: now } : {}),
-          ...(to === 'CANCELLED' ? { cancelledAt: now } : {}),
-        },
-      });
-      await tx.orderEvent.create({
-        data: {
-          orderId,
-          fromStatus: order.status,
-          toStatus: to,
-          actorId: by.userId,
-          reason: reason ?? null,
-        },
-      });
-      if (decision.releasesStock) {
-        await this.inventory.release(tx, orderId, order.items, by.userId);
-      }
-      if (extra) await extra(tx, order.status);
+      const from = await this.applyStatus(tx, orderId, to, by, reason);
+      if (extra) await extra(tx, from);
       return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
     });
+  }
+
+  /**
+   * Applies one status change: locks the order, asks the state machine, updates the
+   * status and its timestamp, records the history entry and releases stock when
+   * required. Throws NOT_FOUND for unknown orders and CONFLICT for forbidden changes,
+   * both before writing anything.
+   *
+   * @param tx - The open transaction.
+   * @param orderId - The order.
+   * @param to - The target status.
+   * @param by - Who is making the change.
+   * @param reason - Optional reason for the history.
+   * @returns The status before the change.
+   */
+  private async applyStatus(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    to: OrderStatus,
+    by: StatusChanger,
+    reason?: string,
+  ): Promise<OrderStatus> {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: { select: { variantId: true, quantity: true } } },
+    });
+    if (!order) throw AppException.notFound('Order not found');
+
+    const decision = decideTransition(order.status, to, by.role);
+    if (!decision.allowed) throw AppException.conflict(decision.reason);
+
+    const now = new Date();
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: to,
+        ...(to === 'PAID' ? { paidAt: now } : {}),
+        ...(to === 'FULFILLED' ? { fulfilledAt: now } : {}),
+        ...(to === 'CANCELLED' ? { cancelledAt: now } : {}),
+      },
+    });
+    await tx.orderEvent.create({
+      data: {
+        orderId,
+        fromStatus: order.status,
+        toStatus: to,
+        actorId: by.userId,
+        reason: reason ?? null,
+      },
+    });
+    if (decision.releasesStock) {
+      await this.inventory.release(tx, orderId, order.items, by.userId);
+    }
+    return order.status;
   }
 }

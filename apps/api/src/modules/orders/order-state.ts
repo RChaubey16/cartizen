@@ -15,7 +15,7 @@ type Transition = {
  *
  * - Unpaid orders can be cancelled (customer or admin) or expire (system); both
  *   release their stock. Only the payment system marks an order PAID.
- * - Paid orders are fulfilled by an admin. Refunds (Phase 6) never restock
+ * - Paid orders are fulfilled by an admin. Refunds never restock
  *   automatically, because the goods may already have shipped.
  * - CANCELLED, EXPIRED and REFUNDED are final.
  */
