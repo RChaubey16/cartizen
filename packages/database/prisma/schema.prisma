@@ -43,6 +43,8 @@ model User {
   orders               Order[]
   orderEvents          OrderEvent[]
   idempotencyKeys      IdempotencyKey[]
+  accessTokens         AccessToken[]
+  agentCheckouts       AgentCheckout[]
 
   @@map("users")
 }
@@ -384,6 +386,8 @@ model Order {
   items                OrderItem[]
   events               OrderEvent[]
   inventoryAdjustments InventoryAdjustment[]
+  payment              Payment?
+  agentCheckout        AgentCheckout?
 
   @@index([userId, createdAt])
   @@index([status, expiresAt])
@@ -459,4 +463,126 @@ model IdempotencyKey {
   @@unique([userId, scope, key])
   @@index([expiresAt])
   @@map("idempotency_keys")
+}
+
+// ─── Payments ───────────────────────────────────────────────────────────────
+
+enum PaymentStatus {
+  /// Waiting for the customer to pay.
+  CREATED
+  /// The provider confirmed the money was taken.
+  CAPTURED
+  /// Paid after the order was cancelled or expired; must be refunded (by the refund job).
+  REFUND_PENDING
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+/// One payment per order. The customer may try several times; the provider's order
+/// groups those attempts, and at most one of them is captured.
+model Payment {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  orderId           String        @unique @map("order_id") @db.Uuid
+  /// e.g. "razorpay".
+  provider          String
+  /// The provider's order id, created before the customer pays.
+  providerReference String        @unique @map("provider_reference")
+  /// The provider's id for the successful payment.
+  providerPaymentId String?       @unique @map("provider_payment_id")
+  providerRefundId  String?       @unique @map("provider_refund_id")
+  status            PaymentStatus @default(CREATED)
+  amountMinor       Int           @map("amount_minor")
+  currency          String        @db.Char(3)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order  Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  events PaymentEvent[]
+
+  @@index([status])
+  @@map("payments")
+}
+
+/// Append-only record of processed provider webhooks (no updatedAt). The unique event id
+/// makes processing idempotent. Payloads are not stored: they contain personal data.
+model PaymentEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  provider        String
+  providerEventId String   @map("provider_event_id")
+  /// The provider's event type, e.g. "payment.captured".
+  type            String
+  /// What we did with it, e.g. "ORDER_PAID" or "IGNORED".
+  outcome         String
+  paymentId       String?  @map("payment_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerEventId])
+  @@index([paymentId])
+  @@map("payment_events")
+}
+
+// ─── Agent access ───────────────────────────────────────────────────────────
+
+/// A personal access token that lets an AI agent act for a user through MCP. Only the
+/// token's SHA-256 hash is stored. Revoked tokens are kept for the audit trail.
+model AccessToken {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  /// Chosen by the user, e.g. "Claude on my laptop".
+  name        String
+  tokenHash   String    @unique @map("token_hash")
+  /// The first characters of the token, to recognise it in a list.
+  tokenPrefix String    @map("token_prefix")
+  scopes      String[]
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt  DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkouts AgentCheckout[]
+
+  @@index([userId, createdAt])
+  @@map("access_tokens")
+}
+
+enum AgentCheckoutStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  /// Replaced by a newer checkout before the user answered.
+  SUPERSEDED
+
+  @@map("agent_checkout_status")
+}
+
+/// A checkout an agent prepared. Nothing is ordered or reserved until the user confirms
+/// it. At most one PENDING per user (partial unique index in SQL).
+model AgentCheckout {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  accessTokenId String              @map("access_token_id") @db.Uuid
+  status        AgentCheckoutStatus @default(PENDING)
+  /// The cart lines (with names and prices) the user is asked to confirm.
+  items         Json
+  itemCount     Int                 @map("item_count")
+  totalMinor    Int                 @map("total_minor")
+  currency      String              @db.Char(3)
+  expiresAt     DateTime            @map("expires_at") @db.Timestamptz(3)
+  /// Set on confirmation.
+  orderId       String?             @unique @map("order_id") @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken AccessToken @relation(fields: [accessTokenId], references: [id], onDelete: Cascade)
+  order       Order?      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([accessTokenId])
+  @@map("agent_checkouts")
 }
