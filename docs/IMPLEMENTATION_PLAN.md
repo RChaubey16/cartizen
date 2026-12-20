@@ -216,26 +216,26 @@ phase starts.
 
 ---
 
-## Phase 6 — Payments and agent actions (backend)
+## Phase 6 — Payments and agent actions (backend) ✅
 
 **Goal:** sandbox payments and controlled agent-assisted shopping, fully working at the API level.
 
 ### 6.1 Payments
 
-- [ ] `PaymentsModule` behind a `PaymentProvider` interface; Razorpay test-mode adapter
-- [ ] `Payment` model, unique `providerReference`; `PaymentEvent` with unique provider event ID
-- [ ] Create the provider order/intent **after** the order transaction commits (no external calls inside DB transactions)
-- [ ] Webhook endpoint: raw-body signature verification, idempotent processing, explicit state transitions
-- [ ] Expiry job for unpaid orders that releases inventory (compensating action)
-- [ ] Tests: signature verification, duplicate webhooks, expiry/release
+- [x] `PaymentsModule` behind a `PaymentProvider` interface; Razorpay test-mode adapter
+- [x] `Payment` model, unique `providerReference`; `PaymentEvent` with unique provider event ID
+- [x] Create the provider order/intent **after** the order transaction commits (no external calls inside DB transactions)
+- [x] Webhook endpoint: raw-body signature verification, idempotent processing, explicit state transitions
+- [x] Expiry job for unpaid orders that releases inventory (compensating action)
+- [x] Tests: signature verification, duplicate webhooks, expiry/release
 
 ### 6.2 Agent actions
 
-- [ ] Personal access tokens: create/list/revoke endpoints, hashed at rest, scopes (`catalog:read`, `cart:write`, `orders:read`, `checkout:initiate`)
-- [ ] Authenticated MCP tools: `get_cart`, `create_cart`, `add_item_to_cart`, `update_cart_item`, `remove_cart_item`, `get_order_status`
-- [ ] `begin_checkout` creates a pending checkout that the **human must confirm** through a dedicated endpoint (UI comes in Phase 7). There is no `place_order` tool for agents
-- [ ] Authorization enforced in services (ownership + scope), not only in tool handlers
-- [ ] Audit trail for every agent-initiated write
+- [x] Personal access tokens: create/list/revoke endpoints, hashed at rest, scopes (`cart:write`, `orders:read`, `checkout:initiate`; no `catalog:read`, the catalogue is public)
+- [x] Authenticated MCP tools: `get_cart`, `create_cart`, `add_item_to_cart`, `update_cart_item`, `remove_cart_item`, `get_order_status`
+- [x] `begin_checkout` creates a pending checkout that the **human must confirm** through a dedicated endpoint (UI comes in Phase 7). There is no `place_order` tool for agents
+- [x] Authorization enforced in services (ownership + scope), not only in tool handlers
+- [x] Audit trail for every agent-initiated write
 
 **Exit criteria:** a sandbox payment completes via webhook (tested with signed fixture payloads); an agent can build a cart and create a pending checkout that only the user can confirm.
 
@@ -246,9 +246,9 @@ phase starts.
 **Claude stops here and reports to the user before starting anything else.**
 
 - [ ] All Phase 1–6 exit criteria met; CI green
-- [ ] OpenAPI spec complete and exported to `docs/api/openapi.json`
-- [ ] `docs/BACKEND_SUMMARY.md`: modules, endpoints, MCP tools, auth model, known gaps/follow-ups
-- [ ] Commit: `docs: add backend completion summary`
+- [x] OpenAPI spec complete and exported to `docs/api/openapi.json`
+- [x] `docs/BACKEND_SUMMARY.md`: modules, endpoints, MCP tools, auth model, known gaps/follow-ups
+- [x] Commit: `docs: add backend completion summary`
 - [ ] **Tell the user the backend is done** (summary of what was built, test status, open issues) and confirm before moving on
 
 ---
