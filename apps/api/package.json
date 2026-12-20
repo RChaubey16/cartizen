@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest",
     "test:integration": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest -c jest.integration.config.js --runInBand",
+    "openapi:export": "UPDATE_OPENAPI=1 pnpm run test:integration test/openapi.int-spec.ts",
     "admin:create": "tsx src/cli/create-admin.ts"
   },
   "dependencies": {

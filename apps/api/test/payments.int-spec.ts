@@ -205,6 +205,11 @@ describe('Payments API (integration)', () => {
       expect(await prisma.paymentEvent.count()).toBe(0);
     });
 
+    it('keeps the body size limit', async () => {
+      const response = await webhook('payment.captured', { notes: 'x'.repeat(1_100_000) });
+      expect(response.statusCode).toBe(413);
+    });
+
     it('processes a redelivered event once, also when deliveries overlap', async () => {
       const { order, providerOrderId } = await orderWithPayment();
       const payment = { id: 'pay_1', order_id: providerOrderId };
