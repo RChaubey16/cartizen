@@ -18,6 +18,7 @@ import { OrdersModule } from './modules/orders/orders.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { AuthGuard } from './modules/identity/auth.guard.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { McpModule } from './modules/mcp/mcp.module.js';
 import { ObservabilityModule } from './modules/observability/observability.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -48,6 +49,7 @@ export class AppModule {
         CartModule,
         OrdersModule,
         AdminModule,
+        McpModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: GlobalExceptionFilter },

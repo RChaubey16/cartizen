@@ -16,7 +16,7 @@ import { CategoryService } from './category.service.js';
 import { ProductService } from './product.service.js';
 
 /**
- * Public catalogue use cases. REST controllers and (from Phase 5) MCP tools
+ * Public catalogue use cases. REST controllers and MCP tools
  * both call this service, so visibility rules and response shapes are shared.
  */
 @Injectable()

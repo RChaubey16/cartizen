@@ -15,7 +15,7 @@ const BODY_LIMIT_BYTES = 1_048_576; // 1 MiB
 
 /**
  * Builds the fully configured application: Fastify with request ids and proxy trust,
- * the `/api/v1` prefix, security headers, CORS, cookies, the Origin check and (outside
+ * the `/api/v1` prefix (except health and `/mcp`), security headers, CORS, cookies, the Origin check and (outside
  * production) Swagger. Used by main.ts and by integration tests, so tests exercise the
  * real HTTP setup.
  *
@@ -41,6 +41,7 @@ export async function createApp(config: AppConfig): Promise<NestFastifyApplicati
     exclude: [
       { path: 'health/live', method: RequestMethod.GET },
       { path: 'health/ready', method: RequestMethod.GET },
+      { path: 'mcp', method: RequestMethod.ALL },
     ],
   });
 
