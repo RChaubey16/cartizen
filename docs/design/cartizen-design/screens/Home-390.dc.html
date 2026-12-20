@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartizen — Home (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#111}a:hover{color:#707072}
+.num{font-variant-numeric:tabular-nums}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile{text-decoration:none;color:#111}
+.dk a{color:#F5F5F5}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+.dk :focus-visible{outline-color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 4320px; overflow: hidden; background: #FFFFFF; color: #111111; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+
+  <div style="background: #F5F5F5; padding: 10px 20px; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+    <span>An agent's checkout is waiting for you. <a href="Agent-390.dc.html" style="font-weight: 600; text-underline-offset: 3px">Review</a></span>
+  </div>
+
+  <header style="height: 56px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button type="button" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; border-radius: 999px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+      <a href="#" style="font-size: 22px; font-weight: 800; letter-spacing: -0.045em; text-decoration: none">Cartizen</a>
+    </div>
+    <div style="display: flex; align-items: center">
+      <button type="button" aria-label="Search" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; border-radius: 999px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+      <a href="#" aria-label="Account" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
+      <a href="#" aria-label="Cart, 2 items" style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"></path><path d="M9 8a3 3 0 0 1 6 0"></path></svg><span class="num" aria-hidden="true" style="position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #111111; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">2</span></a>
+    </div>
+  </header>
+
+  <section>
+    <div data-picture-slot style="width: 100%; height: 440px; background: #EDEDED; display: flex; align-items: flex-start; justify-content: flex-end; padding: 16px 20px; box-sizing: border-box; font-size: 13px; color: #707072">Hero photo</div>
+    <div style="padding: 24px 20px 0; display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-size: 48px; line-height: 0.95; font-weight: 800; letter-spacing: -0.045em">Shop it yourself. Or send an agent.</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.5">Commerce built for the agent era. Nothing is ordered until you confirm it.</p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <a href="#" style="background: #111111; color: #FFFFFF; text-decoration: none; border-radius: 999px; height: 48px; padding: 0 24px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 500">Shop new arrivals</a>
+        <a href="#" style="background: #F5F5F5; color: #111111; text-decoration: none; border-radius: 999px; height: 48px; padding: 0 24px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 500">How agents work</a>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding: 64px 0 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 28px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Featured</h2><a href="#" style="font-size: 15px; font-weight: 500">View all</a></div>
+    <div style="display: flex; gap: 8px; padding: 0 20px; overflow-x: auto">
+      <a href="Product-390.dc.html" class="tile" style="flex: none; width: 280px; display: flex; flex-direction: column; gap: 12px"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #707072">Trail runner</div><div style="display: flex; flex-direction: column; gap: 4px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Ridgeline Trail Runner</span><span style="font-size: 15px; color: #707072">Footwear</span><span class="num" style="font-size: 15px; font-weight: 500; margin-top: 2px">₹7,499.00</span><span aria-label="Rated 4.6 out of 5, 128 reviews" style="display: flex; align-items: center; gap: 4px; font-size: 13px; color: #707072"><svg width="13" height="13" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="num" style="color: #111111; font-weight: 500">4.6</span><span class="num">(128)</span></span></div></a>
+      <a href="#" class="tile" style="flex: none; width: 280px; display: flex; flex-direction: column; gap: 12px"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #707072">Headphones</div><div style="display: flex; flex-direction: column; gap: 4px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Quiet Hours Noise-Cancelling Headphones</span><span style="font-size: 15px; color: #707072">Tech Accessories</span><span class="num" style="font-size: 15px; font-weight: 500; margin-top: 2px">From ₹12,999.00</span></div></a>
+    </div>
+  </section>
+
+  <section style="padding: 64px 20px 0; display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0 0 8px; font-size: 28px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Shop by category</h2>
+    <a href="#" class="tile" style="min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E5E5E5"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em">Apparel</span><span style="font-size: 13px; color: #707072">T-shirts, tops, jackets · <span class="num">142</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <a href="#" class="tile" style="min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E5E5E5"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em">Footwear</span><span style="font-size: 13px; color: #707072">Sneakers, boots · <span class="num">68</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <a href="#" class="tile" style="min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E5E5E5"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em">Bags &amp; Travel</span><span style="font-size: 13px; color: #707072">Backpacks, wallets, duffels · <span class="num">57</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <a href="#" class="tile" style="min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E5E5E5"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em">Home &amp; Kitchen</span><span style="font-size: 13px; color: #707072">Coffee &amp; tea, cookware · <span class="num">93</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <a href="#" class="tile" style="min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E5E5E5"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em">Tech Accessories</span><span style="font-size: 13px; color: #707072">Headphones, chargers &amp; cables · <span class="num">74</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <a href="#" class="tile" style="min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em">Outdoor</span><span style="font-size: 13px; color: #707072">Water bottles, camping · <span class="num">51</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+  </section>
+
+  <section style="padding: 64px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 28px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Just in</h2><a href="#" style="font-size: 15px; font-weight: 500">See all</a></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 8px">
+      <a href="#" class="tile" style="display: flex; flex-direction: column; gap: 10px"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #707072">Bottle</div><div style="display: flex; flex-direction: column; gap: 3px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Insulated Bottle 750 ml</span><span style="font-size: 14px; color: #707072">Outdoor</span><span class="num" style="font-size: 15px; font-weight: 500">From ₹1,499.00</span><span aria-label="Rated 4.7 out of 5, 203 reviews" style="display: flex; align-items: center; gap: 4px; font-size: 13px; color: #707072"><svg width="13" height="13" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="num" style="color: #111111; font-weight: 500">4.7</span><span class="num">(203)</span></span></div></a>
+      <a href="#" class="tile" style="display: flex; flex-direction: column; gap: 10px"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #707072">Skillet</div><div style="display: flex; flex-direction: column; gap: 3px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Cast Iron Skillet 26 cm</span><span style="font-size: 14px; color: #707072">Home &amp; Kitchen</span><span class="num" style="font-size: 15px; font-weight: 500">₹2,899.00</span><span style="font-size: 13px; color: #707072">No reviews yet</span></div></a>
+      <a href="#" class="tile" style="display: flex; flex-direction: column; gap: 10px"><div style="position: relative"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #707072">Rain shell</div><span style="position: absolute; top: 8px; left: 8px; background: #FFFFFF; border-radius: 999px; padding: 3px 8px; font-size: 12px; font-weight: 600">Out of stock</span></div><div style="display: flex; flex-direction: column; gap: 3px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Packable Rain Shell</span><span style="font-size: 14px; color: #707072">Apparel</span><span class="num" style="font-size: 15px; font-weight: 500">₹6,499.00</span></div></a>
+      <a href="#" class="tile" style="display: flex; flex-direction: column; gap: 10px"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #707072">Cable</div><div style="display: flex; flex-direction: column; gap: 3px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Braided USB-C to USB-C Cable 2 m</span><span style="font-size: 14px; color: #707072">Tech Accessories</span><span class="num" style="font-size: 15px; font-weight: 500">₹899.00</span></div></a>
+      <a href="#" class="tile" style="display: flex; flex-direction: column; gap: 10px"><div data-picture-slot style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #707072">Duffel</div><div style="display: flex; flex-direction: column; gap: 3px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Weekender Duffel 40 L</span><span style="font-size: 14px; color: #707072">Bags &amp; Travel</span><span class="num" style="font-size: 15px; font-weight: 500">₹5,999.00</span></div></a>
+      <a href="#" class="tile" style="display: flex; flex-direction: column; gap: 10px"><div style="aspect-ratio: 1 / 1; background: #F5F5F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #707072"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8D8D8F" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path><path d="M3 3l18 18"></path></svg>No image yet</div><div style="display: flex; flex-direction: column; gap: 3px"><span class="clamp" style="font-size: 15px; font-weight: 500; line-height: 1.4">Slim Leather Card Wallet</span><span style="font-size: 14px; color: #707072">Bags &amp; Travel</span><span class="num" style="font-size: 15px; font-weight: 500">₹1,299.00</span></div></a>
+    </div>
+  </section>
+
+  <section class="dk" style="margin-top: 80px; background: #111111; color: #F5F5F5; padding: 56px 20px; display: flex; flex-direction: column; gap: 20px">
+    <p style="margin: 0; font-size: 14px; font-weight: 500; color: #A3A3A3">Shopping with an AI agent</p>
+    <h2 style="margin: 0; font-size: 36px; line-height: 1.0; font-weight: 800; letter-spacing: -0.04em">Your agent does the legwork. You have the final say.</h2>
+    <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #A3A3A3">It can fill your cart and prepare a checkout. You review it here, choose the address and confirm.</p>
+    <ol style="margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+      <li style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px solid #3A3A3A"><span class="num" style="font-size: 20px; font-weight: 800">01</span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; font-weight: 700">Create a token</span><span style="font-size: 15px; line-height: 1.45; color: #A3A3A3">Choose what it may do and for how long.</span></span></li>
+      <li style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px solid #3A3A3A"><span class="num" style="font-size: 20px; font-weight: 800">02</span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; font-weight: 700">Add it to your agent</span><span style="font-size: 15px; line-height: 1.45; color: #A3A3A3">Paste one connection command.</span></span></li>
+      <li style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px solid #3A3A3A; border-bottom: 1px solid #3A3A3A"><span class="num" style="font-size: 20px; font-weight: 800">03</span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; font-weight: 700">Confirm what it prepares</span><span style="font-size: 15px; line-height: 1.45; color: #A3A3A3">Open its link, check, choose an address, confirm, then pay.</span></span></li>
+    </ol>
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45; color: #D4D4D4">
+      <span style="font-size: 14px; font-weight: 600; color: #F5F5F5">An agent can never</span>
+      <span style="display: flex; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5F5F5" stroke-width="2.4" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M6 6l12 12M18 6L6 18"></path></svg>Place an order, see your addresses or pay</span>
+    </div>
+    <a href="#" style="margin-top: 8px; background: #FFFFFF; color: #111111; text-decoration: none; border-radius: 999px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Connect an AI agent</a>
+  </section>
+
+  <footer style="padding: 48px 20px 32px; display: flex; flex-direction: column; gap: 32px">
+    <span style="font-size: 26px; font-weight: 800; letter-spacing: -0.045em">Cartizen</span>
+    <nav aria-label="Categories" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: 15px"><span style="grid-column: span 2; font-weight: 600; padding-bottom: 4px">Shop</span><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Apparel</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Footwear</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Bags &amp; Travel</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Home &amp; Kitchen</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Tech Accessories</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Outdoor</a></nav>
+    <nav aria-label="Account and agents" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: 15px"><span style="font-weight: 600; padding-bottom: 4px">Account</span><span style="font-weight: 600; padding-bottom: 4px">AI agents</span><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Sign in</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Connect an AI agent</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Orders</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Access tokens</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Addresses</a><a href="#" style="text-decoration: none; color: #707072; min-height: 44px; display: flex; align-items: center">Agent checkouts</a></nav>
+    <span style="border-top: 1px solid #E5E5E5; padding-top: 20px; font-size: 13px; color: #707072">© 2026 Cartizen · Prices in INR</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":4320}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

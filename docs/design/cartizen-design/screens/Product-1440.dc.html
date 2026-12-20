@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartizen — Product (desktop)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#111}a:hover{color:#707072}
+.num{font-variant-numeric:tabular-nums}
+.tok{font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"tnum","zero"}
+.opt{transition:box-shadow .12s cubic-bezier(.2,0,0,1),border-color .12s}
+.opt:not([disabled]):hover{border-color:#111!important}
+.cta:not([disabled]):hover{background:#3D3D3D!important}
+.step:not([disabled]):hover{background:#EDEDED!important}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="width: 100%; background: #FFFFFF; color: #111111; font-family: Inter, system-ui, sans-serif">
+
+  <header style="max-width: 1920px; margin: 0 auto; padding: 0 48px; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 32px">
+    <a href="Home-1440.dc.html" style="font-size: 24px; font-weight: 800; letter-spacing: -0.045em; text-decoration: none">Cartizen</a>
+    <nav aria-label="Categories" style="display: flex; gap: 28px; font-size: 16px; font-weight: 500">
+      <a href="#" style="text-decoration: none">Apparel</a><a href="#" style="text-decoration: underline; text-underline-offset: 6px">Footwear</a><a href="#" style="text-decoration: none">Bags &amp; Travel</a><a href="#" style="text-decoration: none">Home &amp; Kitchen</a><a href="#" style="text-decoration: none">Tech Accessories</a><a href="#" style="text-decoration: none">Outdoor</a>
+    </nav>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button type="button" style="font: 400 16px Inter, sans-serif; color: #707072; display: flex; align-items: center; gap: 10px; background: #F5F5F5; border: 0; border-radius: 999px; height: 40px; padding: 0 20px 0 12px; width: 200px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Search</button>
+      <a href="#" aria-label="Account" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
+      <a href="#" aria-label="Cart, 2 items" style="position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"></path><path d="M9 8a3 3 0 0 1 6 0"></path></svg><span class="num" aria-hidden="true" style="position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #111111; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">2</span></a>
+    </div>
+  </header>
+
+  <main style="max-width: 1344px; margin: 0 auto; padding: 24px 48px 0; display: flex; flex-direction: column; gap: 96px">
+    <div style="display: flex; flex-direction: column; gap: 24px">
+      <nav aria-label="Breadcrumb" style="font-size: 14px; color: #707072; display: flex; gap: 8px"><a href="Home-1440.dc.html" style="color: #707072">Home</a><span aria-hidden="true">/</span><a href="#" style="color: #707072">Footwear</a><span aria-hidden="true">/</span><a href="#" style="color: #707072">Sneakers</a></nav>
+
+      <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr) 440px; gap: 16px 24px; align-items: start">
+        <div role="group" aria-label="Product images" style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ thumbs }}" as="t" hint-placeholder-count="4">
+            <button type="button" onClick="{{ t.pick }}" aria-label="{{ t.label }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}"><span style="font-size: 11px; color: #707072">{{ t.n }}</span></button>
+          </sc-for>
+        </div>
+        <div style="aspect-ratio: 4 / 5; background: #F5F5F5; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #707072; position: relative">
+          <span>{{ mainLabel }}</span>
+          <span style="position: absolute; left: 16px; bottom: 16px; background: #FFFFFF; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; color: #111111">Images for {{ colorName }}</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 24px; padding-left: 24px">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 16px; color: #707072">Footwear · Sneakers</span>
+            <h1 style="margin: 0; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em">Ridgeline Trail Runner</h1>
+            <a href="#reviews" aria-label="Rated 4.6 out of 5, read 128 reviews" style="display: flex; align-items: center; gap: 6px; font-size: 14px; text-decoration: none; width: fit-content"><span style="display: flex; gap: 2px" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="#111"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="#111"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="#111"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="#111"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.6"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span><span class="num" style="font-weight: 600">4.6</span><span style="text-decoration: underline; text-underline-offset: 3px; color: #707072"><span class="num">128</span> reviews</span></a>
+            <span class="num" style="font-size: 20px; font-weight: 500; margin-top: 6px">{{ price }}</span>
+          </div>
+
+          <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+            <legend style="padding: 0; margin-bottom: 12px; font-size: 16px; font-weight: 600">Colour <span style="font-weight: 400; color: #707072">· {{ colorName }}</span></legend>
+            <div style="display: flex; gap: 8px">
+              <sc-for list="{{ colors }}" as="c" hint-placeholder-count="3">
+                <button type="button" class="opt" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" aria-label="{{ c.name }}" style="{{ c.style }}"><span style="font-size: 11px; font-weight: 500; color: #707072">{{ c.name }}</span></button>
+              </sc-for>
+            </div>
+          </fieldset>
+
+          <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+            <legend style="padding: 0; margin-bottom: 12px; font-size: 16px; font-weight: 600; width: 100%">Size <span style="font-weight: 400; color: #707072">· UK</span></legend>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{ sizes }}" as="s" hint-placeholder-count="6">
+                <button type="button" class="opt" onClick="{{ s.pick }}" disabled="{{ s.disabled }}" aria-pressed="{{ s.pressed }}" aria-label="{{ s.aria }}" style="{{ s.style }}"><span style="{{ s.textStyle }}">{{ s.label }}</span><span style="font-size: 11px; font-weight: 500; color: #707072">{{ s.note }}</span></button>
+              </sc-for>
+            </div>
+            <span style="font-size: 13px; line-height: 1.45; color: #707072">Struck through: sold out in this colour. Dashed: not made in this colour.</span>
+          </fieldset>
+
+          <div role="status" style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600">
+            <sc-if value="{{ isIn }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007D48" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg><span style="color: #007D48">In stock</span></sc-if>
+            <sc-if value="{{ isLow }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A5800" stroke-width="2.2" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18h.01"></path></svg><span style="color: #9A5800">Low stock · only {{ left }} left</span></sc-if>
+            <sc-if value="{{ isOut }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D30005" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg><span style="color: #D30005">Out of stock in this size</span></sc-if>
+            <sc-if value="{{ isNA }}" hint-placeholder-val="{{ false }}"><span style="color: #707072; font-weight: 500">Choose a size</span></sc-if>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div role="group" aria-label="Quantity" style="display: flex; align-items: center; border: 1px solid #8D8D8F; border-radius: 999px; height: 56px; padding: 0 4px; box-sizing: border-box">
+              <button type="button" class="step" onClick="{{ dec }}" disabled="{{ decOff }}" aria-label="Decrease quantity" style="width: 44px; height: 44px; border: 0; background: transparent; border-radius: 999px; display: flex; align-items: center; justify-content: center; opacity: {{ decOpacity }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+              <span class="num" aria-live="polite" style="width: 28px; text-align: center; font-size: 16px; font-weight: 600">{{ qty }}</span>
+              <button type="button" class="step" onClick="{{ inc }}" disabled="{{ incOff }}" aria-label="Increase quantity" style="width: 44px; height: 44px; border: 0; background: transparent; border-radius: 999px; display: flex; align-items: center; justify-content: center; opacity: {{ incOpacity }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
+            </div>
+            <button type="button" class="cta" disabled="{{ addOff }}" style="{{ addStyle }}">{{ addLabel }}</button>
+          </div>
+          <span class="tok" style="font-size: 13px; color: #707072">SKU {{ sku }} · Shipping free</span>
+        </div>
+      </div>
+    </div>
+
+    <section style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; border-top: 1px solid #E5E5E5; padding-top: 48px">
+      <h2 style="grid-column: span 4; margin: 0; font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">About this product</h2>
+      <p style="grid-column: 6 / span 6; margin: 0; font-size: 18px; line-height: 1.6; white-space: pre-line">A light trail shoe for mixed ground: dry gravel, wet stone, the walk to the station. The outsole has 4 mm lugs and a softer rubber for grip on rock. The upper is a tight recycled mesh that keeps grit out and dries quickly.
+
+Runs true to size. If you are between sizes, choose the larger one.</p>
+    </section>
+
+    <section id="reviews" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; border-top: 1px solid #E5E5E5; padding-top: 48px">
+      <div style="grid-column: span 4; display: flex; flex-direction: column; gap: 20px">
+        <h2 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Reviews</h2>
+        <div style="display: flex; align-items: baseline; gap: 12px"><span class="num" style="font-size: 64px; font-weight: 800; letter-spacing: -0.04em; line-height: 1">4.6</span><span style="font-size: 15px; color: #707072">out of 5 · <span class="num">128</span> reviews</span></div>
+        <div role="img" aria-label="Rating distribution: 5 stars 88, 4 stars 26, 3 stars 8, 2 stars 4, 1 star 2" style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+          <span style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; gap: 12px; align-items: center"><span>5 stars</span><span style="height: 6px; background: #E5E5E5; border-radius: 999px; overflow: hidden"><span style="display: block; width: 69%; height: 100%; background: #111111"></span></span><span class="num" style="text-align: right; color: #707072">88</span></span>
+          <span style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; gap: 12px; align-items: center"><span>4 stars</span><span style="height: 6px; background: #E5E5E5; border-radius: 999px; overflow: hidden"><span style="display: block; width: 20%; height: 100%; background: #111111"></span></span><span class="num" style="text-align: right; color: #707072">26</span></span>
+          <span style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; gap: 12px; align-items: center"><span>3 stars</span><span style="height: 6px; background: #E5E5E5; border-radius: 999px; overflow: hidden"><span style="display: block; width: 6%; height: 100%; background: #111111"></span></span><span class="num" style="text-align: right; color: #707072">8</span></span>
+          <span style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; gap: 12px; align-items: center"><span>2 stars</span><span style="height: 6px; background: #E5E5E5; border-radius: 999px; overflow: hidden"><span style="display: block; width: 3%; height: 100%; background: #111111"></span></span><span class="num" style="text-align: right; color: #707072">4</span></span>
+          <span style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; gap: 12px; align-items: center"><span>1 star</span><span style="height: 6px; background: #E5E5E5; border-radius: 999px; overflow: hidden"><span style="display: block; width: 2%; height: 100%; background: #111111"></span></span><span class="num" style="text-align: right; color: #707072">2</span></span>
+        </div>
+      </div>
+      <div style="grid-column: 6 / span 7; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px">
+          <label for="sort" style="font-size: 14px; font-weight: 500">Sort by</label>
+          <select id="sort" style="font: 500 15px Inter, sans-serif; height: 44px; padding: 0 40px 0 16px; border: 1px solid #8D8D8F; border-radius: 999px; background: #FFFFFF; color: #111111"><option>Newest</option><option>Highest rating</option><option>Lowest rating</option></select>
+        </div>
+        <article style="display: flex; flex-direction: column; gap: 8px; padding: 24px 0; border-bottom: 1px solid #E5E5E5">
+          <div style="display: flex; justify-content: space-between; gap: 16px"><span aria-label="5 out of 5" style="font-size: 14px; font-weight: 600">★★★★★</span><span style="font-size: 14px; color: #707072">18 Dec 2026</span></div>
+          <h3 style="margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em">Grips on wet rock</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 1.55">Took them up to Rajmachi after rain. No slipping on the stone steps and they were dry by the next morning.</p>
+          <span style="font-size: 14px; color: #707072">Ananya R.</span>
+        </article>
+        <article style="display: flex; flex-direction: column; gap: 8px; padding: 24px 0; border-bottom: 1px solid #E5E5E5">
+          <div style="display: flex; justify-content: space-between; gap: 16px"><span aria-label="4 out of 5" style="font-size: 14px; font-weight: 600">★★★★<span style="color: #CACACB">★</span></span><span style="font-size: 14px; color: #707072">11 Dec 2026</span></div>
+          <p style="margin: 0; font-size: 16px; line-height: 1.55">Comfortable from the first day. Slightly narrow at the toe, so I went up half a size.</p>
+          <span style="font-size: 14px; color: #707072">Vikram S.</span>
+        </article>
+        <article style="display: flex; flex-direction: column; gap: 8px; padding: 24px 0">
+          <div style="display: flex; justify-content: space-between; gap: 16px"><span aria-label="5 out of 5" style="font-size: 14px; font-weight: 600">★★★★★</span><span style="font-size: 14px; color: #707072">2 Dec 2026</span></div>
+          <h3 style="margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em">My daily pair now</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 1.55">Light enough for the city, sturdy enough for weekends.</p>
+          <span style="font-size: 14px; color: #707072">Meera K.</span>
+        </article>
+        <button type="button" style="align-self: flex-start; font: 500 16px Inter, sans-serif; background: #FFFFFF; color: #111111; border: 1px solid #8D8D8F; border-radius: 999px; height: 48px; padding: 0 24px">More reviews</button>
+      </div>
+    </section>
+  </main>
+
+  <footer style="max-width: 1920px; margin: 96px auto 0; padding: 32px 48px; border-top: 1px solid #E5E5E5; display: flex; justify-content: space-between; font-size: 13px; color: #707072">
+    <span style="font-size: 20px; font-weight: 800; letter-spacing: -0.045em; color: #111111">Cartizen</span>
+    <span>© 2026 Cartizen · <a href="#" style="color: #707072">Connect an AI agent</a></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { color: 'chalk', size: 'UK 9', img: 0, qty: 1 }; }
+  renderVals() {
+    const C = [
+      { id: 'chalk', name: 'Chalk', price: '₹7,499.00', code: 'CH' },
+      { id: 'graphite', name: 'Graphite', price: '₹7,499.00', code: 'GR' },
+      { id: 'moss', name: 'Moss', price: '₹7,999.00', code: 'MS' }
+    ];
+    const S = ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11'];
+    const stock = {
+      chalk: { 'UK 6': 12, 'UK 7': 0, 'UK 8': 9, 'UK 9': 3, 'UK 10': 14 },
+      graphite: { 'UK 6': 0, 'UK 7': 8, 'UK 8': 20, 'UK 9': 16, 'UK 10': 7, 'UK 11': 1 },
+      moss: { 'UK 7': 5, 'UK 8': 2, 'UK 9': 6, 'UK 10': 0 }
+    };
+    const st = this.state;
+    const col = C.find((c) => c.id === st.color);
+    const map = stock[st.color];
+    const has = Object.prototype.hasOwnProperty.call(map, st.size);
+    const n = has ? map[st.size] : -1;
+    const low = n > 0 && n <= 3;
+    const max = n > 0 ? Math.min(10, n) : 1;
+    const qty = Math.min(st.qty, max);
+    const base = 'font-family: Inter, sans-serif; height: 52px; border-radius: 4px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; ';
+    const sizes = S.map((s) => {
+      const exists = Object.prototype.hasOwnProperty.call(map, s);
+      const q = exists ? map[s] : -1;
+      const sel = s === st.size;
+      let style = base + 'border: 1px solid #E5E5E5;';
+      let textStyle = 'font-size: 15px; font-weight: 500; color: #111111';
+      let note = '';
+      let aria = s;
+      if (!exists) { style = base + 'border: 1px dashed #CACACB; cursor: not-allowed;'; textStyle = 'font-size: 15px; color: #8D8D8F'; note = 'Not made'; aria = s + ', not made in ' + col.name; }
+      else if (q === 0) { style = base + 'border: 1px solid #E5E5E5; background: #F5F5F5;'; textStyle = 'font-size: 15px; color: #707072; text-decoration: line-through'; note = 'Sold out'; aria = s + ', sold out'; }
+      else if (q <= 3) { note = q + ' left'; aria = s + ', ' + q + ' left'; }
+      if (sel) style += 'border-color: #111111; box-shadow: inset 0 0 0 1px #111111;';
+      return { label: s, note, aria, style, textStyle, disabled: !exists, pressed: sel ? 'true' : 'false', pick: () => this.setState({ size: s, qty: 1 }) };
+    });
+    const colors = C.map((c) => ({ name: c.name, pressed: c.id === st.color ? 'true' : 'false', pick: () => this.setState({ color: c.id, img: 0, qty: 1 }),
+      style: 'width: 80px; height: 80px; border-radius: 4px; border: 1px solid ' + (c.id === st.color ? '#111111' : '#F5F5F5') + '; box-shadow: ' + (c.id === st.color ? 'inset 0 0 0 1px #111111' : 'none') + '; background: #F5F5F5; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; cursor: pointer;' }));
+    const thumbs = [0, 1, 2, 3].map((i) => ({ n: i + 1, label: col.name + ', image ' + (i + 1) + ' of 4', pressed: i === st.img ? 'true' : 'false', pick: () => this.setState({ img: i }),
+      style: 'width: 72px; height: 72px; border: 0; border-radius: 4px; background: #F5F5F5; cursor: pointer; display: flex; align-items: flex-end; justify-content: flex-end; padding: 6px; box-shadow: ' + (i === st.img ? 'inset 0 0 0 2px #111111' : 'none') + ';' }));
+    const views = ['side', 'top', 'sole', 'on foot'];
+    const canAdd = n > 0;
+    return {
+      sizes: sizes, colors, thumbs, colorName: col.name, price: col.price,
+      mainLabel: col.name + ' · ' + views[st.img] + ' view',
+      isIn: n > 3, isLow: low, isOut: n === 0, isNA: n < 0, left: n,
+      qty, dec: () => this.setState({ qty: Math.max(1, qty - 1) }), inc: () => this.setState({ qty: Math.min(max, qty + 1) }),
+      decOff: qty <= 1, incOff: qty >= max, decOpacity: qty <= 1 ? 0.35 : 1, incOpacity: qty >= max ? 0.35 : 1,
+      addOff: !canAdd, addLabel: canAdd ? 'Add to cart' : (n === 0 ? 'Out of stock' : 'Choose a size'),
+      addStyle: 'flex: 1; height: 56px; border: 0; border-radius: 999px; font: 500 16px Inter, sans-serif; cursor: ' + (canAdd ? 'pointer' : 'not-allowed') + '; background: ' + (canAdd ? '#111111' : '#E5E5E5') + '; color: ' + (canAdd ? '#FFFFFF' : '#707072') + ';',
+      sku: 'RDG-' + col.code + '-' + st.size.replace('UK ', '').padStart(2, '0')
+    };
+  }
+}
+</script>
+</body>
+</html>

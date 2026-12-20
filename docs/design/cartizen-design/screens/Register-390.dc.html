@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartizen — Register, errors (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#111}a:hover{color:#707072}
+.num{font-variant-numeric:tabular-nums}
+.tok{font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"tnum","zero"}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile{text-decoration:none;color:#111}.tile:hover{color:#111}.tile:hover .name{text-decoration:underline}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 720px; overflow: hidden; background: #FFFFFF; color: #111111; font-family: Inter, system-ui, sans-serif">
+<header style="height: 56px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 2px"><button type="button" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button><a href="Home-390.dc.html" style="font-size: 22px; font-weight: 800; letter-spacing: -0.045em; text-decoration: none">Cartizen</a></div>
+<div style="display: flex; align-items: center">
+<button type="button" aria-label="Search" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+<a href="#" aria-label="Account" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
+<a href="Cart-390.dc.html" aria-label="Cart, 2 items" style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"></path><path d="M9 8a3 3 0 0 1 6 0"></path></svg><span class="num" aria-hidden="true" style="position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #111111; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">2</span></a>
+</div></header><main style="padding: 24px 20px 0"><div style="display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 440px">
+<h1 style="margin: 0; font-size: 36px; line-height: 1.0; font-weight: 800; letter-spacing: -0.04em; ">Create an account</h1><div role="alert" style="display: flex; gap: 12px; align-items: flex-start; border: 1px solid #D30005; background: #FDE8E8; border-radius: 8px; padding: 14px 16px"><span style="flex: none; margin-top: 1px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D30005" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg></span><div style="font-size: 15px; line-height: 1.5">Fix the 2 fields below to continue.</div></div>
+<form style="display: flex; flex-direction: column; gap: 16px"><div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="nm" style="font-size: 14px; font-weight: 600">Name</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="nm" type="text" value="Priya Sharma" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div><div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="em2" style="font-size: 14px; font-weight: 600">Email</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #D30005; box-shadow: 0 0 0 1px #D30005; border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="em2" type="email" value="priya@example.com" placeholder="" aria-describedby="em2-e" aria-invalid="true" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div><span id="em2-e" style="display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 500; color: #D30005"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D30005" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg>An account with this email already exists. <a href="#" style="color: #D30005">Sign in instead</a></span></div><div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="pw2" style="font-size: 14px; font-weight: 600">Password</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #D30005; box-shadow: 0 0 0 1px #D30005; border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="pw2" type="password" value="••••••" placeholder="" aria-describedby="pw2-e" aria-invalid="true" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div><span id="pw2-e" style="display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 500; color: #D30005"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D30005" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg>Use at least 10 characters. You have 6.</span></div><button type="button"  style="font: 500 16px Inter, sans-serif; background: #111111; color: #FFFFFF; border: 0; border-radius: 999px; height: 56px; padding: 0 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px;">Create account</button></form>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Already have an account? <a href="SignIn-1440.dc.html" style="font-weight: 600">Sign in</a></p></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

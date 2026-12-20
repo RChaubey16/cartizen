@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartizen — Agent checkout states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#111}a:hover{color:#707072}
+.num{font-variant-numeric:tabular-nums}
+.tok{font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"tnum","zero"}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 720px; box-sizing: border-box; padding: 64px 52px; background: #FFFFFF; color: #111111; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <h1 style="margin: 0; font-size: 48px; line-height: 1.0; font-weight: 800; letter-spacing: -0.04em">When the link can't be confirmed</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #707072; max-width: 520px">These replace the review area of the confirmation page, under the same header, at every width. Each says what happened and gives one way forward.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; align-items: stretch">
+    <section style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; background: #E6F4EC; color: #005C35"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Confirmed</span>
+      <h2 style="margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em">You confirmed this checkout</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5">It's now order<br><span class="tok" style="font-weight: 600; white-space: nowrap">CZ-20261220-7KQ4M2</span><br>confirmed at <span class="num">10:51</span>.</p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #707072">If you haven't paid yet, you can from the order.</p>
+      <a href="#" style="margin-top: auto; background: #111111; color: #FFFFFF; text-decoration: none; border-radius: 999px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">View order</a>
+    </section>
+
+    <section style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; background: #F5F5F5; color: #111111"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Rejected</span>
+      <h2 style="margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em">You rejected this checkout</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5">Nothing was ordered. Rejected on <span class="num">20 Dec 2026, 10:49</span>.</p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #707072">Your agent can prepare a new one whenever you ask.</p>
+      <a href="#" style="margin-top: auto; background: #FFFFFF; color: #111111; border: 1px solid #8D8D8F; text-decoration: none; border-radius: 999px; height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Agent checkouts</a>
+    </section>
+
+    <section style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; background: #F5F5F5; color: #111111"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Expired</span>
+      <h2 style="margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em">This checkout has expired</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5">Agent checkouts stay open for one hour. This one closed at <span class="num">11:42</span>.</p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #707072">Ask your agent to prepare it again.</p>
+      <a href="#" style="margin-top: auto; background: #FFFFFF; color: #111111; border: 1px solid #8D8D8F; text-decoration: none; border-radius: 999px; height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Go to cart</a>
+    </section>
+
+    <section style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; background: #F5F5F5; color: #111111"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"></path></svg>Replaced</span>
+      <h2 style="margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em">There's a newer checkout</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5"><strong style="font-weight: 600">Claude on my laptop</strong> prepared a newer one at <span class="num">11:05</span>. Only the newest can be confirmed.</p>
+      <a href="#" style="margin-top: auto; background: #111111; color: #FFFFFF; text-decoration: none; border-radius: 999px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Open the newer one</a>
+    </section>
+
+    <section style="border: 1px solid #9A5800; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: #FFFBF3">
+      <span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; background: #FFF4E0; color: #7A4300"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5"></path></svg>Can't be confirmed</span>
+      <h2 style="margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em">Something changed since it was prepared</h2>
+      <ul style="margin: 0; padding: 0 0 0 18px; font-size: 15px; line-height: 1.5; display: flex; flex-direction: column; gap: 2px"><li>Your cart was edited</li><li>A price changed</li><li>An item ran low or sold out</li></ul>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #707072">Check your cart, then ask your agent to prepare a new checkout.</p>
+      <a href="#" style="margin-top: auto; background: #111111; color: #FFFFFF; text-decoration: none; border-radius: 999px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Review cart</a>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

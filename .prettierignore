@@ -8,3 +8,4 @@ coverage
 docs/Cartizen_Technical_Architecture.md
 **/generated/
 docs/api/openapi.json
+docs/design/cartizen-design/

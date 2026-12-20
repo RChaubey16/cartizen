@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartizen — Edit address (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#111}a:hover{color:#707072}
+.num{font-variant-numeric:tabular-nums}
+.tok{font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"tnum","zero"}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile{text-decoration:none;color:#111}.tile:hover{color:#111}.tile:hover .name{text-decoration:underline}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1100px; overflow: hidden; background: #FFFFFF; color: #111111; font-family: Inter, system-ui, sans-serif">
+<div role="dialog" aria-modal="true" aria-labelledby="af-t" style="position: absolute; inset: 0; background: #FFFFFF; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 8px 0 20px; border-bottom: 1px solid #E5E5E5"><h2 id="af-t" style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.03em">Edit address</h2>
+<button type="button" aria-label="Close" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<form style="flex: 1; overflow: hidden; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="al" style="font-size: 14px; font-weight: 600">Label <span style="font-weight: 400; color: #707072">(optional)</span></label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="al" type="text" value="Work" placeholder="" aria-describedby="al-h" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div><span id="al-h" style="font-size: 13px; color: #707072">For example Home or Work.</span></div><div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="ar" style="font-size: 14px; font-weight: 600">Recipient</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="ar" type="text" value="Priya Sharma" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div><div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="ap" style="font-size: 14px; font-weight: 600">Phone</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="ap" type="tel" value="+91 98200 12345" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="a1" style="font-size: 14px; font-weight: 600">Address line 1</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="a1" type="text" value="5th floor, Tower B" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div><div style="display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0"><label for="a2" style="font-size: 14px; font-weight: 600">Address line 2 <span style="font-weight: 400; color: #707072">(optional)</span></label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="a2" type="text" value="Magarpatta City" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div>
+<div style="display: flex; gap: 8px"><div style="display: flex; flex-direction: column; gap: 6px; width: calc(50% - 4px); min-width: 0"><label for="ac" style="font-size: 14px; font-weight: 600">City</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="ac" type="text" value="Pune" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div><div style="display: flex; flex-direction: column; gap: 6px; width: calc(50% - 4px); min-width: 0"><label for="az" style="font-size: 14px; font-weight: 600">Postal code</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #D30005; box-shadow: 0 0 0 1px #D30005; border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="az" type="text" value="41101" placeholder="" aria-describedby="az-e" aria-invalid="true" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div><span id="az-e" style="display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 500; color: #D30005"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D30005" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg>Use 6 digits.</span></div></div>
+<div style="display: flex; gap: 8px"><div style="display: flex; flex-direction: column; gap: 6px; width: calc(50% - 4px); min-width: 0"><label for="as" style="font-size: 14px; font-weight: 600">State</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="as" type="text" value="Maharashtra" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div><div style="display: flex; flex-direction: column; gap: 6px; width: calc(50% - 4px); min-width: 0"><label for="ak" style="font-size: 14px; font-weight: 600">Country</label><div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border: 1px solid #8D8D8F;  border-radius: 8px; background: #FFFFFF; box-sizing: border-box"><input id="ak" type="text" value="India" placeholder="" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 400 16px Inter, sans-serif; color: #111111"></div></div></div>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px"><span style="width: 20px; height: 20px; border-radius: 4px; border: 1.5px solid #8D8D8F; box-sizing: border-box"></span>Make this my default address</label></form>
+<div style="padding: 12px 20px 20px; border-top: 1px solid #E5E5E5; display: grid; grid-template-columns: 1fr 2fr; gap: 8px"><button type="button"  style="font: 500 16px Inter, sans-serif; background: #FFFFFF; color: #111111; border: 1px solid #8D8D8F; border-radius: 999px; height: 52px; padding: 0 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;  padding: 0;">Cancel</button><button type="button"  style="font: 500 16px Inter, sans-serif; background: #111111; color: #FFFFFF; border: 0; border-radius: 999px; height: 52px; padding: 0 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;  padding: 0;">Save address</button></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -272,8 +272,8 @@ No frontend code is written until the design is back.
   - Direction chosen by the user: clean and product-first, in the spirit of nike.com, with Inter as the only typeface
   - Open brand questions left for the user to fill in (name styling, palette preferences, reference sites)
 - [x] Commit: `docs(design): add claude design prompt for frontend`
-- [ ] **Tell the user the prompt is ready** and wait for them to bring back the design
-- [ ] Save the returned design under `docs/design/` (specs, tokens, exports) and commit it
+- [x] **Tell the user the prompt is ready** and wait for them to bring back the design
+- [x] Save the returned design under `docs/design/` (specs, tokens, exports) and commit it
 
 ---
 

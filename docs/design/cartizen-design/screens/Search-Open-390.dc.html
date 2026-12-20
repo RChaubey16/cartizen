@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartizen — Search open (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#111}a:hover{color:#707072}
+.num{font-variant-numeric:tabular-nums}
+.tok{font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"tnum","zero"}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile{text-decoration:none;color:#111}.tile:hover{color:#111}.tile:hover .name{text-decoration:underline}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFFFF; color: #111111; font-family: Inter, system-ui, sans-serif">
+<div role="dialog" aria-modal="true" aria-label="Search" style="position: absolute; inset: 0; background: #FFFFFF; display: flex; flex-direction: column">
+<form role="search" style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; border-bottom: 1px solid #E5E5E5">
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: #F5F5F5; border-radius: 999px; height: 44px; padding: 0 6px 0 14px; box-shadow: 0 0 0 2px #111111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><label for="qm" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search products</label>
+<input id="qm" type="search" enterkeyhint="search" value="trail run" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 400 16px Inter, sans-serif; color: #111111; outline: none">
+<button type="button" aria-label="Clear search" style="width: 32px; height: 32px; border: 0; border-radius: 999px; background: #E5E5E5; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<button type="button" style="font: 500 16px Inter, sans-serif; background: transparent; border: 0; height: 44px; padding: 0 8px; color: #111111; flex: none">Cancel</button></form>
+<div style="padding: 24px 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #707072">Press search on your keyboard to see results. Search looks at product names, descriptions and SKUs.</p>
+<span style="font-size: 14px; font-weight: 600; margin-top: 8px">Or browse a category</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="#" style="background: #F5F5F5; border-radius: 999px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Apparel</a><a href="#" style="background: #F5F5F5; border-radius: 999px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Footwear</a><a href="#" style="background: #F5F5F5; border-radius: 999px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Bags &amp; Travel</a><a href="#" style="background: #F5F5F5; border-radius: 999px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Home &amp; Kitchen</a><a href="#" style="background: #F5F5F5; border-radius: 999px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Tech Accessories</a><a href="#" style="background: #F5F5F5; border-radius: 999px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Outdoor</a></div>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
