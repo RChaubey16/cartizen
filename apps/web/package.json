@@ -10,11 +10,13 @@
     "start": "next start --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest"
+    "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@cartizen/contracts": "workspace:*",
     "@cartizen/shared": "workspace:*",
+    "@hookform/resolvers": "^7.0.22",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -24,8 +26,10 @@
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cartizen/config": "workspace:*",

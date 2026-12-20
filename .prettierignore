@@ -3,6 +3,8 @@ pnpm-lock.yaml
 dist
 build
 .next
+.next-e2e
+next-env.d.ts
 .turbo
 coverage
 docs/Cartizen_Technical_Architecture.md

@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
  * @param props - The full footer.
  * @returns The footer for this page.
  */
-export function FooterSwitch({ children }: { children: ReactNode }) {
+export function FooterSwitch({ children }: { children?: ReactNode }) {
   if (usePathname() === '/') return children;
   return (
     <footer className="mt-16 border-t lg:mt-24">

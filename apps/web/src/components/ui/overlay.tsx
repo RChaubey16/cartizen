@@ -11,6 +11,8 @@ const SIDES = {
   bottom: 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-lg [--slide-from:translateY(100%)]',
   left: 'inset-y-0 left-0 w-full max-w-sm [--slide-from:translateX(-100%)]',
   right: 'inset-y-0 right-0 w-full max-w-md [--slide-from:translateX(100%)]',
+  /** Fills a phone's screen; a centred dialog from 768 px. Made for forms. */
+  form: 'inset-0 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[calc(100dvh-4rem)] md:w-full md:max-w-lg md:-translate-1/2 md:rounded-lg',
   full: 'inset-0 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in',
 } as const;
 

@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
+  // The browser tests use their own folder, so they can run beside `next dev`.
+  distDir: process.env['NEXT_DIST_DIR'] ?? '.next',
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

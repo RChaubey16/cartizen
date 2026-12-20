@@ -1,6 +1,14 @@
 'use client';
 
-import type { AgentCheckoutListResponse, Cart, CurrentUser } from '@cartizen/contracts';
+import type {
+  Address,
+  AddressListResponse,
+  AgentCheckoutListResponse,
+  Cart,
+  CurrentUser,
+  Order,
+  OrderPaymentResponse,
+} from '@cartizen/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { api, loadSession } from './client';
 
@@ -9,6 +17,10 @@ export const queryKeys = {
   user: ['user'],
   cart: ['cart'],
   agentCheckouts: ['agent-checkouts'],
+  addresses: ['addresses'],
+  orders: ['orders'],
+  order: (id: string) => ['orders', id],
+  orderPayment: (id: string) => ['orders', id, 'payment'],
 } as const;
 
 /**
@@ -45,5 +57,54 @@ export function useAgentCheckouts(): UseQueryResult<AgentCheckoutListResponse> {
     queryFn: () => api<AgentCheckoutListResponse>('GET', '/me/agent-checkouts'),
     enabled: Boolean(user),
     refetchInterval: 60_000,
+  });
+}
+
+/**
+ * Loads the signed-in user's saved addresses, the default first.
+ *
+ * @returns The addresses.
+ */
+export function useAddresses(): UseQueryResult<Address[]> {
+  return useQuery({
+    queryKey: queryKeys.addresses,
+    queryFn: async () => {
+      const { items } = await api<AddressListResponse>('GET', '/me/addresses');
+      return items.toSorted((a, b) => Number(b.isDefault) - Number(a.isDefault));
+    },
+  });
+}
+
+/**
+ * Loads one of the user's orders.
+ *
+ * @param id - The order's id.
+ * @param pollMs - How often to check again while it awaits payment; false to load it once.
+ * @returns The order.
+ */
+export function useOrder(id: string, pollMs: number | false = false): UseQueryResult<Order> {
+  return useQuery({
+    queryKey: queryKeys.order(id),
+    queryFn: () => api<Order>('GET', `/orders/${id}`),
+    refetchInterval: ({ state }) =>
+      state.data === undefined || state.data.status === 'PENDING_PAYMENT' ? pollMs : false,
+  });
+}
+
+/**
+ * Loads where an order's online payment stands.
+ *
+ * @param id - The order's id.
+ * @param enabled - Set to false while the answer isn't needed.
+ * @returns The payment, or null when the customer never started to pay.
+ */
+export function useOrderPayment(
+  id: string,
+  enabled = true,
+): UseQueryResult<OrderPaymentResponse['payment']> {
+  return useQuery({
+    queryKey: queryKeys.orderPayment(id),
+    queryFn: async () => (await api<OrderPaymentResponse>('GET', `/orders/${id}/payment`)).payment,
+    enabled,
   });
 }

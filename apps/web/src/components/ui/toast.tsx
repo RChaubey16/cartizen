@@ -3,6 +3,7 @@
 import { CircleAlert, Check, Info } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner, toast } from 'sonner';
+import { useIsDesktop } from '@/lib/use-is-desktop';
 import { ApiError } from '@/lib/api/error';
 
 /**
@@ -12,10 +13,11 @@ import { ApiError } from '@/lib/api/error';
  */
 export function Toaster() {
   const { resolvedTheme } = useTheme();
+  const isDesktop = useIsDesktop();
   return (
     <Sonner
       theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      position="bottom-right"
+      position={isDesktop ? 'bottom-right' : 'top-center'}
       closeButton
       icons={{
         success: <Check className="size-4 text-success" aria-hidden />,

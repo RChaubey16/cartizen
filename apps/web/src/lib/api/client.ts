@@ -30,6 +30,16 @@ export function forgetSession(): void {
 }
 
 /**
+ * Keeps the session that signing in returned, so it needs no extra request.
+ *
+ * @param current - The new session.
+ * @returns Nothing; later writes use its CSRF token.
+ */
+export function rememberSession(current: SessionResponse): void {
+  session = Promise.resolve(current);
+}
+
+/**
  * Calls the API from the browser with the visitor's cookies, adding the CSRF token to
  * writes. Throws ApiError on failure.
  *

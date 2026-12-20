@@ -67,7 +67,14 @@ const documentEveryFunction = {
  */
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/build/**', '**/.next/**', '**/.turbo/**', '**/coverage/**'],
+    ignores: [
+      '**/dist/**',
+      '**/build/**',
+      '**/.next/**',
+      '**/.next-e2e/**',
+      '**/.turbo/**',
+      '**/coverage/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

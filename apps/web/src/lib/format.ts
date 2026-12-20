@@ -66,3 +66,16 @@ export function time(iso: string): string {
 export function count(count: number, singular: string, plural = `${singular}s`): string {
   return `${count.toLocaleString('en-IN')} ${count === 1 ? singular : plural}`;
 }
+
+/**
+ * Lists a variant's option values, color first.
+ *
+ * @param attributes - The options, e.g. { size: "UK 9", color: "Chalk" }.
+ * @returns E.g. "Chalk · UK 9".
+ */
+export function optionText(attributes: Record<string, string>): string {
+  return Object.entries(attributes)
+    .sort(([a], [b]) => Number(/^colou?r$/i.test(b)) - Number(/^colou?r$/i.test(a)))
+    .map(([, value]) => value)
+    .join(' · ');
+}

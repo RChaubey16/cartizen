@@ -1,10 +1,13 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 import { type ReactNode, useState } from 'react';
 import { Toaster } from '@/components/ui/toast';
+import { CartDrawer } from '@/components/cart/cart-drawer';
+import { forgetSession } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/error';
+import { signInHref } from '@/lib/return-path';
 
 /**
  * Makes the data cache. Only failures that may pass by themselves are tried again.
@@ -13,6 +16,15 @@ import { ApiError } from '@/lib/api/error';
  */
 function createQueryClient(): QueryClient {
   return new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => {
+        // Only private data answers 401, so the session has ended: ask to sign in again.
+        if (!(error instanceof ApiError) || error.status !== 401) return;
+        forgetSession();
+        const { pathname, search } = window.location;
+        window.location.assign(signInHref(pathname + search));
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -35,6 +47,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider attribute="class" defaultTheme="system" disableTransitionOnChange>
       <QueryClientProvider client={client}>
         {children}
+        <CartDrawer />
         <Toaster />
       </QueryClientProvider>
     </ThemeProvider>

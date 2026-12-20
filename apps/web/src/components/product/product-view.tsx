@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Stepper } from '@/components/ui/stepper';
 import { toastError } from '@/components/ui/toast';
 import { useAddToCart } from '@/lib/api/cart';
+import { setCartDrawer } from '@/lib/cart-drawer';
 import { cn } from '@/lib/cn';
 import { price, priceRange } from '@/lib/format';
+import { useIsDesktop } from '@/lib/use-is-desktop';
 import {
   choose,
   initialSelection,
@@ -44,6 +46,7 @@ export function ProductView({ product, variantId, children }: ProductViewProps) 
   const [quantity, setQuantity] = useState(1);
   const [barVisible, setBarVisible] = useState(false);
   const add = useAddToCart();
+  const isDesktop = useIsDesktop();
   const picker = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);
 
@@ -94,11 +97,16 @@ export function ProductView({ product, variantId, children }: ProductViewProps) 
     add.mutate(
       { variantId: variant.id, quantity: amount },
       {
-        onSuccess: () =>
+        onSuccess: () => {
+          if (isDesktop) {
+            setCartDrawer(true, variant.id);
+            return;
+          }
           toast.success('Added to cart', {
             description: [product.name, ...Object.values(selection)].join(' · '),
             action: { label: 'View cart', onClick: () => router.push('/cart') },
-          }),
+          });
+        },
         onError: (error) => toastError('Couldn’t add to your cart', error, buy),
       },
     );
