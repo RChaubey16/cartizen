@@ -197,13 +197,19 @@ export class OrderService {
       status,
       { role: 'admin', userId: actor.userId },
       reason,
-      async (tx, from) =>
-        this.audit.record(tx, actor, {
+      async (tx, from) => {
+        const { orderNumber } = await tx.order.findUniqueOrThrow({
+          where: { id: orderId },
+          select: { orderNumber: true },
+        });
+        await this.audit.record(tx, actor, {
           action: 'order.status_change',
           entityType: 'order',
           entityId: orderId,
+          entityLabel: orderNumber,
           metadata: { from, to: status, ...(reason ? { reason } : {}) },
-        }),
+        });
+      },
     );
     return toAdminOrder(row);
   }

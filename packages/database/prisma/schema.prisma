@@ -279,21 +279,28 @@ model InventoryAdjustment {
 
 /// Append-only record of sensitive actions (no updatedAt). Never store secrets in metadata.
 model AuditLog {
-  id         String   @id @default(uuid(7)) @db.Uuid
+  id           String   @id @default(uuid(7)) @db.Uuid
   /// Null if the acting user was deleted.
-  actorId    String?  @map("actor_id") @db.Uuid
+  actorId      String?  @map("actor_id") @db.Uuid
   /// Dotted verb, e.g. "product.create".
-  action     String
-  entityType String   @map("entity_type")
-  entityId   String   @map("entity_id")
-  metadata   Json     @default("{}")
-  requestId  String?  @map("request_id")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String   @map("entity_id")
+  /// What the entity was called at the time, e.g. a product name or order number.
+  entityLabel  String?  @map("entity_label")
+  /// Set when an AI agent acted for the user. Not a relation: entries outlive tokens.
+  agentTokenId String?  @map("agent_token_id") @db.Uuid
+  /// The token's name at the time.
+  agentName    String?  @map("agent_name")
+  metadata     Json     @default("{}")
+  requestId    String?  @map("request_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+  @@index([agentTokenId, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
 }

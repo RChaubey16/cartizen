@@ -11,6 +11,7 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { AppException } from '../../common/errors/app.exception.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type { Actor } from '../audit/actor.js';
+import { variantLabel } from '../audit/audit-label.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ProductService } from '../catalog/product.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
@@ -151,9 +152,11 @@ export class CartService {
   async removeItem(owner: CartOwner, itemId: string, actor?: Actor): Promise<Cart> {
     const cartId = await this.requireActiveCartId(owner);
     await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.cartItem.deleteMany({ where: { id: itemId, cartId } });
-      if (count === 0) throw AppException.notFound('Cart item not found');
-      await this.auditChange(tx, actor, 'cart.remove_item', cartId, { itemId });
+      await this.lock(tx, cartId);
+      const line = await tx.cartItem.findFirst({ where: { id: itemId, cartId } });
+      if (!line) throw AppException.notFound('Cart item not found');
+      await tx.cartItem.delete({ where: { id: itemId } });
+      await this.auditChange(tx, actor, 'cart.remove_item', cartId, { variantId: line.variantId });
     });
     return this.view(cartId);
   }
@@ -388,10 +391,21 @@ export class CartService {
     actor: Actor | undefined,
     action: string,
     cartId: string,
-    metadata: Prisma.InputJsonObject,
+    metadata: { variantId?: string; quantity?: number },
   ): Promise<void> {
     if (!actor) return;
-    await this.audit.record(db, actor, { action, entityType: 'cart', entityId: cartId, metadata });
+    const { variantId } = metadata;
+    const variant =
+      variantId && (await this.products.getVariantSnapshots([variantId], db)).get(variantId);
+    await this.audit.record(db, actor, {
+      action,
+      entityType: 'cart',
+      entityId: cartId,
+      ...(variant
+        ? { entityLabel: variantLabel(variant.productName, variant.variantName, variant.sku) }
+        : {}),
+      metadata,
+    });
   }
 
   /**

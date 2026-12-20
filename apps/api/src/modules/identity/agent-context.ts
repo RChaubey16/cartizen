@@ -6,6 +6,8 @@ import type { Actor } from '../audit/actor.js';
 export type AgentContext = {
   userId: string;
   tokenId: string;
+  /** The token's name, e.g. "Claude on my laptop". */
+  tokenName: string;
   scopes: readonly AccessTokenScope[];
   requestId: string;
 };
@@ -31,5 +33,9 @@ export function assertScope(agent: AgentContext, scope: AccessTokenScope): void 
  * @returns The audit actor.
  */
 export function toActor(agent: AgentContext): Actor {
-  return { userId: agent.userId, requestId: agent.requestId, agentTokenId: agent.tokenId };
+  return {
+    userId: agent.userId,
+    requestId: agent.requestId,
+    agent: { tokenId: agent.tokenId, name: agent.tokenName },
+  };
 }

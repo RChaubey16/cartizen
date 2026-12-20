@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   type AgentCheckout,
   type AgentCheckoutItem,
+  type AgentCheckoutListQuery,
   AgentCheckoutItemSchema,
   type AgentCheckoutStatus,
   type GetOrderStatusInput,
@@ -140,11 +141,12 @@ export class AgentCheckoutService {
    * Lists the user's latest agent checkouts, newest first.
    *
    * @param userId - The user.
+   * @param query - Optionally, the order whose checkout to find.
    * @returns At most 20 checkouts.
    */
-  async list(userId: string): Promise<AgentCheckout[]> {
+  async list(userId: string, { orderId }: AgentCheckoutListQuery = {}): Promise<AgentCheckout[]> {
     const rows = await this.prisma.agentCheckout.findMany({
-      where: { userId },
+      where: { userId, ...(orderId ? { orderId } : {}) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 20,
       include: INCLUDE,

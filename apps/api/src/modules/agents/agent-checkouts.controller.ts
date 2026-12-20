@@ -1,8 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AgentCheckout,
   AgentCheckoutIdParamSchema,
+  type AgentCheckoutListQuery,
+  AgentCheckoutListQuerySchema,
   type AgentCheckoutListResponse,
   AgentCheckoutListResponseSchema,
   AgentCheckoutSchema,
@@ -29,14 +31,18 @@ export class AgentCheckoutsController {
    * GET /me/agent-checkouts: lists checkouts that agents prepared for the caller.
    *
    * @param actor - The signed-in caller.
+   * @param query - Optionally, the order whose checkout to find.
    * @returns The latest checkouts, newest first.
    */
   @Get()
   @ApiOperation({ summary: 'Checkouts prepared by your agents' })
   @ApiResponse({ status: 200, standardSchema: AgentCheckoutListResponseSchema })
-  @ApiErrorResponses(401)
-  async list(@CurrentActor() actor: Actor): Promise<AgentCheckoutListResponse> {
-    return { items: await this.checkouts.list(actor.userId) };
+  @ApiErrorResponses(400, 401)
+  async list(
+    @CurrentActor() actor: Actor,
+    @Query({ schema: AgentCheckoutListQuerySchema }) query: AgentCheckoutListQuery,
+  ): Promise<AgentCheckoutListResponse> {
+    return { items: await this.checkouts.list(actor.userId, query) };
   }
 
   /**

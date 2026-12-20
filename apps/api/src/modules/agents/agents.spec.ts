@@ -9,6 +9,7 @@ describe('agent services without the scope', () => {
   const agent = (scopes: AccessTokenScope[]) => ({
     userId: 'user',
     tokenId: 'token',
+    tokenName: 'Agent',
     requestId: 'request',
     scopes,
   });

@@ -90,6 +90,17 @@ export const AdminVariantSchema = z
   .meta({ id: 'AdminVariant' });
 export type AdminVariant = z.infer<typeof AdminVariantSchema>;
 
+/** One variant with the product it belongs to, e.g. for the stock page. */
+export const AdminVariantDetailSchema = AdminVariantSchema.extend({
+  product: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    slug: z.string(),
+    status: ProductStatusSchema,
+  }),
+}).meta({ id: 'AdminVariantDetail' });
+export type AdminVariantDetail = z.infer<typeof AdminVariantDetailSchema>;
+
 export const AdminImageSchema = z
   .object({
     id: z.uuid(),
@@ -185,6 +196,8 @@ export const AdminProductSummarySchema = z
     variantCount: z.number().int(),
     activeVariantCount: z.number().int(),
     totalStock: z.number().int(),
+    /** The primary image, or null if there is none. */
+    imageUrl: z.string().nullable(),
     updatedAt: z.iso.datetime(),
   })
   .meta({ id: 'AdminProductSummary' });

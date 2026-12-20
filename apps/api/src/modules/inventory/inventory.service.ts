@@ -10,6 +10,7 @@ import { Prisma } from '@cartizen/database';
 import { AppException } from '../../common/errors/app.exception.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type { Actor } from '../audit/actor.js';
+import { variantLabel } from '../audit/audit-label.js';
 import { AuditService } from '../audit/audit.service.js';
 
 /** One variant and how many units of it. */
@@ -104,10 +105,18 @@ export class InventoryService {
     const adjustment = await this.prisma.$transaction(async (tx) => {
       const quantityAfter = await this.applyDelta(tx, variantId, input.delta);
       const row = await this.record(tx, variantId, quantityAfter, input, actor);
+      // Only names the variant in the log; stock rules never depend on catalogue data.
+      const { variant } = await tx.inventory.findUniqueOrThrow({
+        where: { variantId },
+        select: {
+          variant: { select: { name: true, sku: true, product: { select: { name: true } } } },
+        },
+      });
       await this.audit.record(tx, actor, {
         action: 'inventory.adjust',
         entityType: 'variant',
         entityId: variantId,
+        entityLabel: variantLabel(variant.product.name, variant.name, variant.sku),
         metadata: { delta: input.delta, quantityAfter, reason: input.reason },
       });
       return row;

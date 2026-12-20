@@ -175,7 +175,7 @@ describe.each(PROTOCOLS)('MCP server on protocol $version (integration)', ({ ver
           api.items.map((item: { id: string }) => item.id),
         );
         for (const [index, item] of mcp.items.entries()) {
-          const { isFeatured: _f, image: _i, ...shared } = api.items[index];
+          const { isFeatured: _f, image: _i, hoverImage: _h, ...shared } = api.items[index];
           expect(shared).toMatchObject({ slug: item.slug, inStock: item.inStock });
           // Everything MCP returns is in the REST answer, apart from the display strings.
           expect(item).toMatchObject(shared);

@@ -8,6 +8,8 @@ export type AuditEntryInput = {
   action: string;
   entityType: string;
   entityId: string;
+  /** What people call the entity right now, e.g. a product name or order number. */
+  entityLabel?: string;
   /** Small, non-secret context: changed field names, old/new values. Never passwords or tokens. */
   metadata?: Prisma.InputJsonObject;
 };
@@ -20,7 +22,7 @@ export class AuditService {
   /**
    * Records an action. Pass the open transaction so the entry commits or rolls
    * back together with the change it describes. When an agent acted for the user, its
-   * token id is added to the metadata.
+   * token's id and current name are recorded too.
    *
    * @param db - The transaction (or client) to write with.
    * @param actor - Who acted, and the request id.
@@ -35,16 +37,16 @@ export class AuditService {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId,
-        metadata: {
-          ...entry.metadata,
-          ...(actor.agentTokenId ? { agentTokenId: actor.agentTokenId } : {}),
-        },
+        entityLabel: entry.entityLabel ?? null,
+        agentTokenId: actor.agent?.tokenId ?? null,
+        agentName: actor.agent?.name ?? null,
+        metadata: entry.metadata ?? {},
       },
     });
   }
 
   /**
-   * Lists audit entries, newest first, optionally filtered by entity or actor.
+   * Lists audit entries, newest first, optionally filtered by entity, actor or agents.
    *
    * @param query - Filters and pagination.
    * @returns One page of entries with the total count.
@@ -54,6 +56,9 @@ export class AuditService {
       ...(query.entityType ? { entityType: query.entityType } : {}),
       ...(query.entityId ? { entityId: query.entityId } : {}),
       ...(query.actorId ? { actorId: query.actorId } : {}),
+      ...(query.byAgent === undefined
+        ? {}
+        : { agentTokenId: query.byAgent ? { not: null } : null }),
     };
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.auditLog.count({ where }),
@@ -71,8 +76,12 @@ export class AuditService {
         action: row.action,
         entityType: row.entityType,
         entityId: row.entityId,
+        entityLabel: row.entityLabel,
         metadata: (row.metadata ?? {}) as Record<string, unknown>,
         actor: row.actor,
+        agent: row.agentTokenId
+          ? { tokenId: row.agentTokenId, name: row.agentName ?? 'AI agent' }
+          : null,
         requestId: row.requestId,
         createdAt: row.createdAt.toISOString(),
       })),

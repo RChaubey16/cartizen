@@ -40,6 +40,8 @@ export const ProductSummarySchema = z
     ...productSummaryFields,
     /** Primary image, or null if the product has none. */
     image: ProductImageSchema.nullable(),
+    /** The second image, e.g. to show on hover; null if there is none. */
+    hoverImage: ProductImageSchema.nullable(),
   })
   .meta({ id: 'ProductSummary' });
 export type ProductSummary = z.infer<typeof ProductSummarySchema>;

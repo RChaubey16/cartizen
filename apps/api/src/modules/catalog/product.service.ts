@@ -144,7 +144,7 @@ export class ProductService {
           category: { select: { id: true, slug: true, name: true } },
           images: {
             orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
-            take: 1,
+            take: 2,
             select: { id: true, url: true, altText: true, variantId: true },
           },
           variants: {
@@ -171,6 +171,7 @@ export class ProductService {
           isFeatured: row.isFeatured,
           category: row.category,
           image: row.images[0] ?? null,
+          hoverImage: row.images[1] ?? null,
           priceRange: toPriceRange(row.variants),
           inStock: row.variants.some((variant) => (quantities.get(variant.id) ?? 0) > 0),
           rating: ratings.get(id) ?? { average: null, count: 0 },

@@ -4,6 +4,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type {
   AgentCheckout,
+  AuditLogListResponse,
   BeginCheckoutOutput,
   Cart,
   CreatedAccessToken,
@@ -11,6 +12,7 @@ import type {
   McpCart,
 } from '@cartizen/contracts';
 import type { PrismaClient } from '@cartizen/database';
+import { registerAdmin } from './helpers/auth.js';
 import { createCategory, createProduct } from './helpers/catalog-factory.js';
 import { createTestApp } from './helpers/create-test-app.js';
 import { createTestPrisma, resetDatabase } from './helpers/database.js';
@@ -297,8 +299,9 @@ describe.each(PROTOCOLS)('Agent access on protocol $version (integration)', ({ m
       ]);
       for (const entry of audit) {
         expect(entry.actorId).toBe(shopper.session.userId);
-        expect(entry.metadata).toMatchObject({ agentTokenId });
+        expect(entry).toMatchObject({ agentTokenId, agentName: 'My agent' });
       }
+      expect(audit.at(-1)!.entityLabel).toMatch(/^Wool Socks · .+ \(SOCK\)$/);
     });
 
     it('keeps to the stock and to the user’s own cart', async () => {
@@ -360,7 +363,32 @@ describe.each(PROTOCOLS)('Agent access on protocol $version (integration)', ({ m
       expect(JSON.stringify(status)).not.toMatch(/Priya|MG Road|98765|560001/);
       expect(
         await prisma.auditLog.findFirstOrThrow({ where: { action: 'agent_checkout.confirm' } }),
-      ).toMatchObject({ actorId: shopper.session.userId, entityId: checkout.checkoutId });
+      ).toMatchObject({
+        actorId: shopper.session.userId,
+        entityId: checkout.checkoutId,
+        agentTokenId: null, // the user confirmed, not the agent
+      });
+
+      const origin = async (orderId: string) =>
+        (await api('GET', `/me/agent-checkouts?orderId=${orderId}`)).json().items;
+      expect(await origin(order.id)).toMatchObject([
+        { id: checkout.checkoutId, agent: { name: 'My agent' } },
+      ]);
+      const direct = await placeOrder(app, shopper, sock);
+      expect(await origin(direct.id)).toEqual([]);
+
+      const admin = await registerAdmin(app, prisma);
+      const log = async (byAgent: boolean) =>
+        (
+          await api('GET', `/admin/audit-logs?byAgent=${byAgent}`, undefined, admin.headers)
+        ).json<AuditLogListResponse>().items;
+      const byAgent = await log(true);
+      expect(byAgent.map((entry) => entry.action)).toEqual([
+        'agent_checkout.begin',
+        'cart.add_item',
+      ]);
+      expect(byAgent[0]!.agent?.name).toBe('My agent');
+      expect((await log(false)).every((entry) => entry.agent === null)).toBe(true);
     });
 
     it('places one order when confirmed twice, also at the same time', async () => {

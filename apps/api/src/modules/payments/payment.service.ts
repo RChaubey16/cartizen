@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PaymentSession } from '@cartizen/contracts';
+import type {
+  AdminOrderPaymentResponse,
+  OrderPaymentResponse,
+  PaymentSession,
+} from '@cartizen/contracts';
 import { type Payment, Prisma } from '@cartizen/database';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { AppException } from '../../common/errors/app.exception.js';
@@ -93,6 +97,40 @@ export class PaymentService {
       providerOrderId: payment.providerReference,
       amount: { amount: payment.amountMinor, currency: payment.currency },
       expiresAt: order.expiresAt,
+    };
+  }
+
+  /**
+   * Tells a customer how the payment of one of their orders stands, including a refund of a
+   * payment that came too late. Throws NOT_FOUND for orders the customer doesn't own.
+   *
+   * @param userId - The customer.
+   * @param orderId - The order.
+   * @returns The payment, or null when paying hasn't started.
+   */
+  async getForCustomer(userId: string, orderId: string): Promise<OrderPaymentResponse> {
+    await this.orders.getForCustomer(userId, orderId);
+    const row = await this.prisma.payment.findUnique({ where: { orderId } });
+    return { payment: row && toOrderPayment(row) };
+  }
+
+  /**
+   * Fetches any order's payment with the provider's ids. Throws NOT_FOUND for unknown orders.
+   *
+   * @param orderId - The order.
+   * @returns The payment, or null when paying hasn't started.
+   */
+  async getForAdmin(orderId: string): Promise<AdminOrderPaymentResponse> {
+    await this.orders.getForAdmin(orderId);
+    const row = await this.prisma.payment.findUnique({ where: { orderId } });
+    return {
+      payment: row && {
+        ...toOrderPayment(row),
+        provider: row.provider,
+        providerOrderId: row.providerReference,
+        providerPaymentId: row.providerPaymentId,
+        providerRefundId: row.providerRefundId,
+      },
     };
   }
 
@@ -283,4 +321,19 @@ export class PaymentService {
     const changed = await this.orders.applyPayment(tx, payment.orderId, 'REFUNDED');
     return changed ? 'ORDER_REFUNDED' : 'IGNORED';
   }
+}
+
+/**
+ * Maps a payment row to what its customer may see. Leaves out the provider's ids.
+ *
+ * @param row - The payment row.
+ * @returns The payment's status and amount.
+ */
+function toOrderPayment(row: Payment): NonNullable<OrderPaymentResponse['payment']> {
+  return {
+    status: row.status,
+    amount: { amount: row.amountMinor, currency: row.currency },
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
 }

@@ -5,6 +5,7 @@ import {
   type AdminProductListQuery,
   type AdminProductSummary,
   type AdminVariant,
+  type AdminVariantDetail,
   type CreateImageRequest,
   type CreateProductRequest,
   type CreateVariantRequest,
@@ -19,6 +20,7 @@ import type { Prisma } from '@cartizen/database';
 import { AppException } from '../../common/errors/app.exception.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type { Actor } from '../audit/actor.js';
+import { variantLabel } from '../audit/audit-label.js';
 import { AuditService } from '../audit/audit.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import {
@@ -79,6 +81,11 @@ export class ProductAdminService {
         take: query.pageSize,
         include: {
           category: { select: { id: true, name: true, slug: true } },
+          images: {
+            orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+            take: 1,
+            select: { url: true },
+          },
           variants: {
             select: { isActive: true, inventory: { select: { availableQuantity: true } } },
           },
@@ -99,6 +106,7 @@ export class ProductAdminService {
           (sum, variant) => sum + (variant.inventory?.availableQuantity ?? 0),
           0,
         ),
+        imageUrl: row.images[0]?.url ?? null,
         updatedAt: row.updatedAt.toISOString(),
       })),
       page: query.page,
@@ -174,6 +182,7 @@ export class ProductAdminService {
             action: 'product.create',
             entityType: 'product',
             entityId: product.id,
+            entityLabel: product.name,
             metadata: { name: product.name, slug, variantCount: input.variants.length },
           });
           return product.id;
@@ -209,6 +218,7 @@ export class ProductAdminService {
           action: 'product.update',
           entityType: 'product',
           entityId: productId,
+          entityLabel: input.name ?? existing.name,
           metadata: { fields: Object.keys(input) },
         });
       })
@@ -253,12 +263,31 @@ export class ProductAdminService {
         action: 'product.status_change',
         entityType: 'product',
         entityId: productId,
+        entityLabel: product.name,
         metadata: { from: product.status, to: status },
       });
       return true;
     });
     if (changed) await this.invalidate(productId);
     return this.get(productId);
+  }
+
+  /**
+   * Fetches one variant with its stock and product. Throws NOT_FOUND for unknown ids.
+   *
+   * @param variantId - The variant.
+   * @returns The variant and the product it belongs to.
+   */
+  async getVariantDetail(variantId: string): Promise<AdminVariantDetail> {
+    const row = await this.prisma.productVariant.findUnique({
+      where: { id: variantId },
+      include: {
+        inventory: true,
+        product: { select: { id: true, name: true, slug: true, status: true } },
+      },
+    });
+    if (!row) throw AppException.notFound('Variant not found');
+    return { ...toAdminVariant(row), product: row.product };
   }
 
   /**
@@ -278,7 +307,7 @@ export class ProductAdminService {
   ): Promise<AdminVariant> {
     const variantId = await this.prisma
       .$transaction(async (tx) => {
-        await this.requireProduct(tx, productId);
+        const product = await this.requireProduct(tx, productId);
         await this.assertSkusFree(tx, [input.sku]);
         const other = await tx.productVariant.findFirst({
           where: { productId },
@@ -295,6 +324,7 @@ export class ProductAdminService {
           action: 'variant.create',
           entityType: 'variant',
           entityId: id,
+          entityLabel: variantLabel(product.name, input.name, input.sku),
           metadata: { productId, sku: input.sku, priceMinor: input.priceMinor },
         });
         return id;
@@ -320,7 +350,10 @@ export class ProductAdminService {
   ): Promise<AdminVariant> {
     const productId = await this.prisma
       .$transaction(async (tx) => {
-        const existing = await tx.productVariant.findUnique({ where: { id: variantId } });
+        const existing = await tx.productVariant.findUnique({
+          where: { id: variantId },
+          include: { product: { select: { name: true } } },
+        });
         if (!existing) throw AppException.notFound('Variant not found');
         if (input.sku && input.sku !== existing.sku) await this.assertSkusFree(tx, [input.sku]);
         await tx.productVariant.update({ where: { id: variantId }, data: input });
@@ -328,6 +361,11 @@ export class ProductAdminService {
           action: 'variant.update',
           entityType: 'variant',
           entityId: variantId,
+          entityLabel: variantLabel(
+            existing.product.name,
+            input.name ?? existing.name,
+            input.sku ?? existing.sku,
+          ),
           metadata: {
             productId: existing.productId,
             fields: Object.keys(input),
@@ -357,7 +395,7 @@ export class ProductAdminService {
    */
   async addImage(productId: string, input: CreateImageRequest, actor: Actor): Promise<AdminImage> {
     const image = await this.prisma.$transaction(async (tx) => {
-      await this.requireProduct(tx, productId);
+      const product = await this.requireProduct(tx, productId);
       if (input.variantId) await this.assertVariantOf(tx, productId, input.variantId);
       const count = await tx.productImage.count({ where: { productId } });
       const created = await tx.productImage.create({
@@ -373,6 +411,7 @@ export class ProductAdminService {
         action: 'image.create',
         entityType: 'image',
         entityId: created.id,
+        entityLabel: product.name,
         metadata: { productId },
       });
       return created;
@@ -399,6 +438,7 @@ export class ProductAdminService {
         action: 'image.update',
         entityType: 'image',
         entityId: imageId,
+        entityLabel: existing.product.name,
         metadata: { productId: existing.productId, fields: Object.keys(input) },
       });
       return updated;
@@ -422,6 +462,7 @@ export class ProductAdminService {
         action: 'image.delete',
         entityType: 'image',
         entityId: imageId,
+        entityLabel: existing.product.name,
         metadata: { productId: existing.productId, url: existing.url },
       });
       return existing.productId;
@@ -487,19 +528,19 @@ export class ProductAdminService {
   }
 
   /**
-   * Loads a product's status and slug, or throws NOT_FOUND.
+   * Loads a product's basics, or throws NOT_FOUND.
    *
    * @param tx - The open transaction.
    * @param productId - The product id.
-   * @returns The product's id, slug and status.
+   * @returns The product's id, name, slug and status.
    */
   private async requireProduct(
     tx: Prisma.TransactionClient,
     productId: string,
-  ): Promise<{ id: string; slug: string; status: ProductStatus }> {
+  ): Promise<{ id: string; name: string; slug: string; status: ProductStatus }> {
     const product = await tx.product.findUnique({
       where: { id: productId },
-      select: { id: true, slug: true, status: true },
+      select: { id: true, name: true, slug: true, status: true },
     });
     if (!product) throw AppException.notFound('Product not found');
     return product;
@@ -510,15 +551,15 @@ export class ProductAdminService {
    *
    * @param tx - The open transaction.
    * @param imageId - The image id.
-   * @returns The image's product id and URL.
+   * @returns The image's URL, product id and product name.
    */
   private async requireImage(
     tx: Prisma.TransactionClient,
     imageId: string,
-  ): Promise<{ productId: string; url: string }> {
+  ): Promise<{ productId: string; url: string; product: { name: string } }> {
     const image = await tx.productImage.findUnique({
       where: { id: imageId },
-      select: { productId: true, url: true },
+      select: { productId: true, url: true, product: { select: { name: true } } },
     });
     if (!image) throw AppException.notFound('Image not found');
     return image;

@@ -14,5 +14,6 @@ import { RazorpayProvider } from './razorpay.provider.js';
     PaymentRefundService,
     { provide: PAYMENT_PROVIDER, useClass: RazorpayProvider },
   ],
+  exports: [PaymentService],
 })
 export class PaymentsModule {}

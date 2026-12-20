@@ -3,5 +3,5 @@ export type Actor = {
   userId: string;
   requestId: string;
   /** Set when an AI agent acted for the user: the access token it used. */
-  agentTokenId?: string;
+  agent?: { tokenId: string; name: string };
 };

@@ -170,7 +170,28 @@ describe('Admin API (integration)', () => {
         'product.status_change',
         'product.create',
       ]);
-      expect(audit.json().items[0].actor.id).toBe(admin.userId);
+      expect(audit.json().items[0]).toMatchObject({
+        entityLabel: 'Trail Runner',
+        actor: { id: admin.userId },
+        agent: null,
+      });
+
+      const variantId = product.variants[0]!.id;
+      expect((await call('GET', `/admin/variants/${variantId}`)).json()).toMatchObject({
+        sku: 'TR-BLK-9',
+        stock: 10,
+        product: { id: product.id, name: 'Trail Runner', status: 'ACTIVE' },
+      });
+      expect((await call('GET', `/admin/variants/${ANY_UUID}`)).statusCode).toBe(404);
+      await call('POST', `/admin/variants/${variantId}/inventory-adjustments`, {
+        delta: 1,
+        reason: 'RESTOCK',
+      });
+      const stockLog = await call('GET', `/admin/audit-logs?entityId=${variantId}`);
+      expect(stockLog.json().items[0].entityLabel).toBe('Trail Runner · Black / 9 (TR-BLK-9)');
+      expect((await call('GET', '/admin/products')).json().items[0].imageUrl).toBe(
+        'https://img.example/tr.jpg',
+      );
     });
 
     it('generates unique slugs and rejects taken ones', async () => {

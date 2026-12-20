@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   HttpCode,
   Inject,
   Param,
@@ -8,7 +9,13 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { OrderIdParamSchema, type PaymentSession, PaymentSessionSchema } from '@cartizen/contracts';
+import {
+  OrderIdParamSchema,
+  type OrderPaymentResponse,
+  OrderPaymentResponseSchema,
+  type PaymentSession,
+  PaymentSessionSchema,
+} from '@cartizen/contracts';
 import type { FastifyRequest } from 'fastify';
 import { AppException } from '../../common/errors/app.exception.js';
 import { ApiErrorResponses } from '../../common/openapi/api-error-responses.js';
@@ -50,6 +57,27 @@ export class PaymentsController {
     @Param('orderId', { schema: OrderIdParamSchema }) orderId: string,
   ): Promise<PaymentSession> {
     return this.payments.startPayment(auth.userId, orderId);
+  }
+
+  /**
+   * GET /orders/:orderId/payment: tells how the payment of one of the caller's orders stands.
+   *
+   * @param auth - The signed-in customer.
+   * @param orderId - The order id from the path.
+   * @returns The payment, or null when paying hasn't started.
+   */
+  @Get('orders/:orderId/payment')
+  @ApiOperation({
+    summary: 'Payment status of an order',
+    description: 'Shows whether a payment that came after the order expired is being refunded.',
+  })
+  @ApiResponse({ status: 200, standardSchema: OrderPaymentResponseSchema })
+  @ApiErrorResponses(400, 401, 404)
+  getPayment(
+    @CurrentAuth() auth: AuthContext,
+    @Param('orderId', { schema: OrderIdParamSchema }) orderId: string,
+  ): Promise<OrderPaymentResponse> {
+    return this.payments.getForCustomer(auth.userId, orderId);
   }
 
   /**

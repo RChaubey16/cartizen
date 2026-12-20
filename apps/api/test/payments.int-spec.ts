@@ -13,6 +13,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { PrismaClient } from '@cartizen/database';
 import { OrderService } from '../src/modules/orders/order.service.js';
 import { PaymentService } from '../src/modules/payments/payment.service.js';
+import { registerAdmin } from './helpers/auth.js';
 import { createCategory, createProduct } from './helpers/catalog-factory.js';
 import { createTestApp } from './helpers/create-test-app.js';
 import { createTestPrisma, resetDatabase } from './helpers/database.js';
@@ -73,6 +74,8 @@ describe('Payments API (integration)', () => {
 
   const pay = (orderId: string, headers = shopper.session.headers) =>
     app.inject({ method: 'POST', url: `/api/v1/orders/${orderId}/payment`, headers });
+  const getPayment = (orderId: string, headers = shopper.session.headers, prefix = '') =>
+    app.inject({ method: 'GET', url: `/api/v1${prefix}/orders/${orderId}/payment`, headers });
   const orderStatus = async (id: string) =>
     (await prisma.order.findUniqueOrThrow({ where: { id } })).status;
   const stock = async () =>
@@ -164,6 +167,28 @@ describe('Payments API (integration)', () => {
       expect(await prisma.payment.count()).toBe(0);
       providerStatus = 200;
       expect((await pay(order.id)).statusCode).toBe(200);
+    });
+  });
+
+  it('shows the payment to its customer, and the provider ids to admins only', async () => {
+    const order = await placeOrder(app, shopper, variantId);
+    expect((await getPayment(order.id)).json()).toEqual({ payment: null });
+    const { providerOrderId } = (await pay(order.id)).json();
+    await webhook('payment.captured', { id: 'pay_1', order_id: providerOrderId });
+
+    const own = await getPayment(order.id);
+    expect(own.json().payment).toMatchObject({ status: 'CAPTURED', amount: { amount: 499_900 } });
+    expect(own.body).not.toMatch(/pay_1|order_/);
+    const other = await createShopper(app);
+    expect((await getPayment(order.id, other.session.headers)).statusCode).toBe(404);
+    expect((await getPayment(order.id, other.session.headers, '/admin')).statusCode).toBe(403);
+
+    const admin = await registerAdmin(app, prisma);
+    expect((await getPayment(order.id, admin.headers, '/admin')).json().payment).toMatchObject({
+      provider: 'razorpay',
+      providerOrderId,
+      providerPaymentId: 'pay_1',
+      providerRefundId: null,
     });
   });
 
@@ -285,6 +310,7 @@ describe('Payments API (integration)', () => {
       expect(await orderStatus(order.id)).toBe('EXPIRED');
       const payment = await prisma.payment.findFirstOrThrow();
       expect(payment.status).toBe('REFUND_PENDING');
+      expect((await getPayment(order.id)).json().payment.status).toBe('REFUND_PENDING');
 
       providerCalls = [];
       providerStatus = 500;

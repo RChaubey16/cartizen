@@ -157,6 +157,7 @@ describe('Catalogue API (integration)', () => {
         },
         rating: { average: 4.5, count: 2 },
         image: { url: 'https://images.example.com/everyday-backpack-1.jpg' },
+        hoverImage: { url: 'https://images.example.com/everyday-backpack-2.jpg' },
       });
     });
 

@@ -4,6 +4,8 @@ import {
   type AdminOrder,
   type AdminOrderListQuery,
   AdminOrderListQuerySchema,
+  type AdminOrderPaymentResponse,
+  AdminOrderPaymentResponseSchema,
   type AdminOrderListResponse,
   AdminOrderListResponseSchema,
   AdminOrderSchema,
@@ -15,6 +17,7 @@ import { ApiErrorResponses } from '../../common/openapi/api-error-responses.js';
 import type { Actor } from '../audit/actor.js';
 import { Roles } from '../identity/auth.decorators.js';
 import { OrderService } from '../orders/order.service.js';
+import { PaymentService } from '../payments/payment.service.js';
 import { CurrentActor } from '../identity/actor.decorator.js';
 
 const orderId = { schema: OrderIdParamSchema };
@@ -23,7 +26,10 @@ const orderId = { schema: OrderIdParamSchema };
 @Roles('ADMIN')
 @Controller('admin/orders')
 export class AdminOrdersController {
-  constructor(private readonly orders: OrderService) {}
+  constructor(
+    private readonly orders: OrderService,
+    private readonly payments: PaymentService,
+  ) {}
 
   /**
    * GET /admin/orders: lists all orders, newest first.
@@ -53,6 +59,20 @@ export class AdminOrdersController {
   @ApiErrorResponses(400, 401, 403, 404)
   get(@Param('orderId', orderId) id: string): Promise<AdminOrder> {
     return this.orders.getForAdmin(id);
+  }
+
+  /**
+   * GET /admin/orders/:orderId/payment: returns an order's payment with the provider's ids.
+   *
+   * @param id - The order id from the path.
+   * @returns The payment, or null when paying hasn't started.
+   */
+  @Get(':orderId/payment')
+  @ApiOperation({ summary: "An order's payment, with the Razorpay ids" })
+  @ApiResponse({ status: 200, standardSchema: AdminOrderPaymentResponseSchema })
+  @ApiErrorResponses(400, 401, 403, 404)
+  getPayment(@Param('orderId', orderId) id: string): Promise<AdminOrderPaymentResponse> {
+    return this.payments.getForAdmin(id);
   }
 
   /**

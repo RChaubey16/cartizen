@@ -59,6 +59,7 @@ export class CategoryAdminService {
           action: 'category.create',
           entityType: 'category',
           entityId: category.id,
+          entityLabel: category.name,
           metadata: { name: category.name, slug: category.slug, parentId: category.parentId },
         });
         return category;
@@ -97,6 +98,7 @@ export class CategoryAdminService {
           action: 'category.update',
           entityType: 'category',
           entityId: categoryId,
+          entityLabel: category.name,
           metadata: { fields: Object.keys(input) },
         });
         return category;
@@ -131,6 +133,7 @@ export class CategoryAdminService {
         action: 'category.delete',
         entityType: 'category',
         entityId: categoryId,
+        entityLabel: category.name,
         metadata: { name: category.name, slug: category.slug },
       });
     });

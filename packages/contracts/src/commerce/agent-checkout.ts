@@ -54,6 +54,12 @@ export const AgentCheckoutListResponseSchema = z
   .meta({ id: 'AgentCheckoutListResponse' });
 export type AgentCheckoutListResponse = z.infer<typeof AgentCheckoutListResponseSchema>;
 
+export const AgentCheckoutListQuerySchema = z.object({
+  /** Finds the checkout an order came from; empty when no agent was involved. */
+  orderId: z.uuid().optional(),
+});
+export type AgentCheckoutListQuery = z.infer<typeof AgentCheckoutListQuerySchema>;
+
 export const ConfirmAgentCheckoutRequestSchema = z
   .object({
     /** Chosen by the user, never by the agent. One of the user's saved addresses. */

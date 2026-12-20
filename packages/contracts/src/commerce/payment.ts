@@ -20,3 +20,43 @@ export const PaymentSessionSchema = z
   })
   .meta({ id: 'PaymentSession' });
 export type PaymentSession = z.infer<typeof PaymentSessionSchema>;
+
+/** Where an order's online payment stands. */
+export const PaymentStatusSchema = z.enum([
+  /** Started; no money received yet. */
+  'CREATED',
+  'CAPTURED',
+  /** Received after the order was cancelled or expired; being refunded in full. */
+  'REFUND_PENDING',
+  'REFUNDED',
+]);
+export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
+
+const orderPaymentFields = {
+  status: PaymentStatusSchema,
+  amount: MoneySchema,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+};
+
+/** `payment` is null until the customer starts paying. */
+export const OrderPaymentResponseSchema = z
+  .object({ payment: z.object(orderPaymentFields).nullable() })
+  .meta({ id: 'OrderPaymentResponse' });
+export type OrderPaymentResponse = z.infer<typeof OrderPaymentResponseSchema>;
+
+/** Adds the provider's ids, for looking the payment up in its dashboard. */
+export const AdminOrderPaymentResponseSchema = z
+  .object({
+    payment: z
+      .object({
+        ...orderPaymentFields,
+        provider: z.string(),
+        providerOrderId: z.string(),
+        providerPaymentId: z.string().nullable(),
+        providerRefundId: z.string().nullable(),
+      })
+      .nullable(),
+  })
+  .meta({ id: 'AdminOrderPaymentResponse' });
+export type AdminOrderPaymentResponse = z.infer<typeof AdminOrderPaymentResponseSchema>;

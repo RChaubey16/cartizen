@@ -14,6 +14,8 @@ import {
   AdminProductListResponseSchema,
   AdminProductSchema,
   type AdminVariant,
+  type AdminVariantDetail,
+  AdminVariantDetailSchema,
   AdminVariantSchema,
   type ChangeProductStatusRequest,
   ChangeProductStatusRequestSchema,
@@ -247,6 +249,20 @@ export class AdminCatalogController {
     @CurrentActor() actor: Actor,
   ): Promise<AdminVariant> {
     return this.products.addVariant(productId, body, actor);
+  }
+
+  /**
+   * GET /admin/variants/:variantId: returns a variant with its stock and product.
+   *
+   * @param variantId - The variant id from the path.
+   * @returns The variant and the product it belongs to.
+   */
+  @Get('variants/:variantId')
+  @ApiOperation({ summary: 'A variant with its stock and product' })
+  @ApiResponse({ status: 200, standardSchema: AdminVariantDetailSchema })
+  @ApiErrorResponses(400, 401, 403, 404)
+  getVariant(@Param('variantId', id) variantId: string): Promise<AdminVariantDetail> {
+    return this.products.getVariantDetail(variantId);
   }
 
   /**

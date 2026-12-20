@@ -70,6 +70,7 @@ export class AccessTokenService {
         action: 'access_token.create',
         entityType: 'access_token',
         entityId: created.id,
+        entityLabel: input.name,
         metadata: { scopes: input.scopes, expiresInDays: input.expiresInDays },
       });
       return created;
@@ -103,20 +104,18 @@ export class AccessTokenService {
   async revoke(actor: Actor, tokenId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const where = { id: tokenId, userId: actor.userId };
+      const token = await tx.accessToken.findFirst({ where, select: { name: true } });
+      if (!token) throw AppException.notFound('Access token not found');
       const { count } = await tx.accessToken.updateMany({
         where: { ...where, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      if (count === 0) {
-        if ((await tx.accessToken.count({ where })) === 0) {
-          throw AppException.notFound('Access token not found');
-        }
-        return;
-      }
+      if (count === 0) return;
       await this.audit.record(tx, actor, {
         action: 'access_token.revoke',
         entityType: 'access_token',
         entityId: tokenId,
+        entityLabel: token.name,
       });
     });
   }
@@ -141,7 +140,13 @@ export class AccessTokenService {
         data: { lastUsedAt: new Date(now) },
       });
     }
-    return { userId: row.userId, tokenId: row.id, scopes: parseScopes(row.scopes), requestId };
+    return {
+      userId: row.userId,
+      tokenId: row.id,
+      tokenName: row.name,
+      scopes: parseScopes(row.scopes),
+      requestId,
+    };
   }
 }
 
