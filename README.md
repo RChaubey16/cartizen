@@ -47,6 +47,12 @@ curl localhost:4000/health/ready   # {"status":"ok","checks":{...}}
 open http://localhost:4000/api/docs # Swagger UI
 ```
 
+Connect an AI agent to the read-only MCP server ([setup and tool reference](docs/MCP.md)):
+
+```bash
+claude mcp add --transport http cartizen http://localhost:4000/mcp
+```
+
 Create an admin account (the API only ever creates customers). Pass the password
 through the environment so it stays out of shell history:
 

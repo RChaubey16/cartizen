@@ -18,6 +18,7 @@ Key docs (read before starting a phase):
 
 - `docs/Cartizen_Technical_Architecture.md`: architecture, the source of truth
 - `docs/IMPLEMENTATION_PLAN.md`: phased plan and progress checkboxes
+- `docs/MCP.md`: MCP server setup, tool reference and limits
 
 ## Git and commits (MANDATORY)
 
@@ -138,7 +139,7 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 
 ## Module map (apps/api/src/modules)
 
-- `catalog` → uses `inventory`, `reviews`, `search`, `audit`. `CatalogService` is the public use-case facade (REST now, MCP in Phase 5). `CategoryAdminService` / `ProductAdminService` own catalogue writes.
+- `catalog` → uses `inventory`, `reviews`, `search`, `audit`. `CatalogService` is the public use-case facade for REST and MCP. `CategoryAdminService` / `ProductAdminService` own catalogue writes.
 - `inventory`, `reviews`, `search` and `audit` are leaf modules and never import `catalog` (`inventory` uses `audit`).
 - `search` reads catalogue and inventory tables directly. That is a deliberate read-model exception.
 - `identity` (sessions, passwords, `AuthGuard`) → `users` (`/me`, addresses) uses `identity`.
@@ -146,6 +147,7 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 - `orders` → uses `cart`, `catalog`, `inventory`, `users` (addresses) and `audit`. `CheckoutService` places orders; `OrderService` owns every status change (through `ORDER_TRANSITIONS` in `order-state.ts`) and the unpaid-order expiry.
 - `identity` imports `cart` only to merge an anonymous cart at login/register.
 - `admin` is transport only: `ADMIN`-only controllers over the catalog, inventory, orders and audit services.
+- `mcp` is transport only: the `/mcp` endpoint and its tools, over `catalog`.
 - **Listable product** = `ACTIVE` with at least one active variant (`PUBLIC_PRODUCT_WHERE`). The same rule is in the search SQL.
 - **Cache:** product content and the category tree only. Stock and visibility are always read live. Call `ProductService.invalidate()` / `CategoryService.invalidate()` after writes.
 
@@ -168,6 +170,16 @@ API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger U
 - **Inside a transaction, every read goes through `tx`.** Services that may be called from one take an optional `db: Prisma.TransactionClient` argument. Reading through `this.prisma` inside a transaction needs a second pool connection and deadlocks the pool under load.
 - Orders change status only through `OrderService` (row lock + `decideTransition` + `OrderEvent`); cancelling or expiring an unpaid order releases its stock. Admin changes are audited.
 - Idempotent endpoints use `IdempotencyService` (`find` before the work, `save` after it, same transaction). A key reused with a different body is `CONFLICT`.
+
+## MCP conventions
+
+Reference: `docs/MCP.md`.
+
+- SDK v2 (`@modelcontextprotocol/server`), stateless: each request builds a fresh server in `McpServerService`. One tool list serves both the 2026 and 2025 protocols; integration tests run on both.
+- Tool schemas live in `packages/contracts/src/mcp/`. Inputs are `z.strictObject` without coercion. Map outputs field by field in `mcp.mapper.ts`.
+- Define tools with `defineTool`. Throw `AppException` as usual; `McpServerService` maps errors, so never let the SDK see a raw one (it shows the message to the agent).
+- Pass stored user text through `cleanText` / `limitText`, and say in the tool description that it is untrusted.
+- Every new tool needs a REST parity test. Bump `MCP_SERVER_VERSION` when the tool contract changes.
 
 ## Database notes
 

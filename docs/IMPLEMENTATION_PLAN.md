@@ -198,19 +198,19 @@ phase starts.
 
 ---
 
-## Phase 5 — MCP integration (read-only)
+## Phase 5 — MCP integration (read-only) ✅
 
 **Goal:** an AI agent can search and inspect the catalogue through MCP.
 
-- [ ] `McpModule` using the official MCP TypeScript SDK, Streamable HTTP transport at `/mcp`
-- [ ] Tools: `search_products`, `get_product_details`, `get_product_categories`, `get_product_reviews`, `check_product_inventory`
-- [ ] Each tool: Zod input schema (from `packages/contracts`) → the **same** service used by REST → mapped output with size limits
-- [ ] Tool descriptions mark product/review text as untrusted content
-- [ ] Rate limiting per client/IP; structured audit log (tool, caller, correlation ID, outcome, resource IDs)
-- [ ] Server versioning and capability metadata
-- [ ] Tests: schema validation (valid and invalid), result mapping, a REST/MCP parity test (same service, same answer), no private fields leaked
-- [ ] Manual verification with MCP Inspector and one real client (e.g. Claude Code)
-- [ ] `docs/MCP.md`: connection setup, tool reference, examples
+- [x] `McpModule` using the official MCP TypeScript SDK, Streamable HTTP transport at `/mcp`
+- [x] Tools: `search_products`, `get_product_details`, `get_product_categories`, `get_product_reviews`, `check_product_inventory`
+- [x] Each tool: Zod input schema (from `packages/contracts`) → the **same** service used by REST → mapped output with size limits
+- [x] Tool descriptions mark product/review text as untrusted content
+- [x] Rate limiting per client/IP; structured audit log (tool, caller, correlation ID, outcome, resource IDs)
+- [x] Server versioning and capability metadata
+- [x] Tests: schema validation (valid and invalid), result mapping, a REST/MCP parity test (same service, same answer), no private fields leaked
+- [x] Manual verification with MCP Inspector and one real client (e.g. Claude Code)
+- [x] `docs/MCP.md`: connection setup, tool reference, examples
 
 **Exit criteria:** MCP Inspector lists all five tools and calls succeed; parity tests pass.
 
