@@ -152,7 +152,7 @@ export const AdminOrderListResponseSchema = paginatedResponseSchema(AdminOrderSu
 });
 export type AdminOrderListResponse = z.infer<typeof AdminOrderListResponseSchema>;
 
-/** Statuses an admin may set by hand. PAID and REFUNDED come from payments (Phase 6). */
+/** Statuses an admin may set by hand. PAID and REFUNDED come from payment webhooks. */
 export const AdminOrderStatusUpdateSchema = z
   .object({
     status: z.enum(['FULFILLED', 'CANCELLED']),

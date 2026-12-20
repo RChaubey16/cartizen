@@ -49,7 +49,7 @@ const pageOutput = {
 const priceInput = z.number().int().min(0).max(2_147_483_647).optional();
 const productInput = IdOrSlugSchema.describe('Product id or slug, e.g. from search_products');
 
-const McpMoneySchema = MoneySchema.extend({
+export const McpMoneySchema = MoneySchema.extend({
   amount: z.number().int().describe('Integer minor units: 249900 INR means 2,499.00 rupees'),
   display: z.string().describe('The same amount formatted for people, e.g. "₹2,499.00"'),
 });
