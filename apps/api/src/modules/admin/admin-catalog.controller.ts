@@ -40,7 +40,7 @@ import type { Actor } from '../audit/actor.js';
 import { CategoryAdminService } from '../catalog/category-admin.service.js';
 import { ProductAdminService } from '../catalog/product-admin.service.js';
 import { Roles } from '../identity/auth.decorators.js';
-import { CurrentActor } from './actor.decorator.js';
+import { CurrentActor } from '../identity/actor.decorator.js';
 
 const id = { schema: EntityIdParamSchema };
 

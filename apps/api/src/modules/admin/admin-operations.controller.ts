@@ -20,7 +20,7 @@ import type { Actor } from '../audit/actor.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Roles } from '../identity/auth.decorators.js';
 import { InventoryService } from '../inventory/inventory.service.js';
-import { CurrentActor } from './actor.decorator.js';
+import { CurrentActor } from '../identity/actor.decorator.js';
 
 const id = { schema: EntityIdParamSchema };
 

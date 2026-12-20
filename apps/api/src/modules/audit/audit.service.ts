@@ -19,7 +19,8 @@ export class AuditService {
 
   /**
    * Records an action. Pass the open transaction so the entry commits or rolls
-   * back together with the change it describes.
+   * back together with the change it describes. When an agent acted for the user, its
+   * token id is added to the metadata.
    *
    * @param db - The transaction (or client) to write with.
    * @param actor - Who acted, and the request id.
@@ -34,7 +35,10 @@ export class AuditService {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId,
-        metadata: entry.metadata ?? {},
+        metadata: {
+          ...entry.metadata,
+          ...(actor.agentTokenId ? { agentTokenId: actor.agentTokenId } : {}),
+        },
       },
     });
   }

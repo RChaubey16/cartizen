@@ -15,7 +15,7 @@ import { ApiErrorResponses } from '../../common/openapi/api-error-responses.js';
 import type { Actor } from '../audit/actor.js';
 import { Roles } from '../identity/auth.decorators.js';
 import { OrderService } from '../orders/order.service.js';
-import { CurrentActor } from './actor.decorator.js';
+import { CurrentActor } from '../identity/actor.decorator.js';
 
 const orderId = { schema: OrderIdParamSchema };
 
