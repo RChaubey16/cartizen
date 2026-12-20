@@ -245,11 +245,11 @@ phase starts.
 
 **Claude stops here and reports to the user before starting anything else.**
 
-- [ ] All Phase 1–6 exit criteria met; CI green
+- [x] All Phase 1–6 exit criteria met; CI green
 - [x] OpenAPI spec complete and exported to `docs/api/openapi.json`
 - [x] `docs/BACKEND_SUMMARY.md`: modules, endpoints, MCP tools, auth model, known gaps/follow-ups
 - [x] Commit: `docs: add backend completion summary`
-- [ ] **Tell the user the backend is done** (summary of what was built, test status, open issues) and confirm before moving on
+- [x] **Tell the user the backend is done** (summary of what was built, test status, open issues) and confirm before moving on
 
 ---
 
@@ -258,7 +258,7 @@ phase starts.
 **Claude tells the user we are starting the frontend and produces a design prompt for Claude Design.**
 No frontend code is written until the design is back.
 
-- [ ] Generate `docs/design/DESIGN_PROMPT.md`, a self-contained prompt for Claude Design built from the finished API:
+- [x] Generate `docs/design/DESIGN_PROMPT.md`, a self-contained prompt for Claude Design built from the finished API:
   - Product summary, positioning ("Commerce built for the agent era") and audiences (shoppers, admins, people who connect AI agents)
   - **Screen inventory**, each screen mapped to the endpoints it uses and the data fields it shows (from `packages/contracts`)
     - Storefront: home, category/listing, search, product detail (variants, stock, reviews)
@@ -269,8 +269,9 @@ No frontend code is written until the design is back.
   - Every state each screen needs: loading, empty, error, out of stock, low stock, pending payment, payment failed, unauthorized
   - Constraints: Next.js App Router, Tailwind + shadcn/ui primitives, responsive (mobile-first), WCAG AA, light/dark
   - Deliverables requested: visual direction, design tokens (color, type, spacing, radius, shadow), component specs, page layouts per breakpoint
+  - Direction chosen by the user: clean and product-first, in the spirit of nike.com, with Inter as the only typeface
   - Open brand questions left for the user to fill in (name styling, palette preferences, reference sites)
-- [ ] Commit: `docs(design): add claude design prompt for frontend`
+- [x] Commit: `docs(design): add claude design prompt for frontend`
 - [ ] **Tell the user the prompt is ready** and wait for them to bring back the design
 - [ ] Save the returned design under `docs/design/` (specs, tokens, exports) and commit it
 
