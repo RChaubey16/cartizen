@@ -13,7 +13,7 @@ import {
   SearchProductsOutputSchema,
 } from '@cartizen/contracts';
 import { CatalogService } from '../catalog/catalog.service.js';
-import { defineTool, type McpTool } from './mcp-tool.js';
+import { definePublicTool, type McpTool } from './mcp-tool.js';
 import {
   flattenCategories,
   toMcpProductDetails,
@@ -40,7 +40,7 @@ export class CatalogToolsService {
    */
   private createTools(): McpTool[] {
     return [
-      defineTool({
+      definePublicTool({
         name: 'search_products',
         title: 'Search products',
         description:
@@ -56,7 +56,7 @@ export class CatalogToolsService {
         },
         resourceIds: ({ items }) => items.map((item) => item.id),
       }),
-      defineTool({
+      definePublicTool({
         name: 'get_product_details',
         title: 'Get product details',
         description:
@@ -68,7 +68,7 @@ export class CatalogToolsService {
         run: async ({ product }) => toMcpProductDetails(await this.catalog.getProduct(product)),
         resourceIds: ({ id }) => [id],
       }),
-      defineTool({
+      definePublicTool({
         name: 'get_product_categories',
         title: 'List product categories',
         description:
@@ -82,7 +82,7 @@ export class CatalogToolsService {
         },
         resourceIds: () => [],
       }),
-      defineTool({
+      definePublicTool({
         name: 'get_product_reviews',
         title: 'Get product reviews',
         description:
@@ -95,7 +95,7 @@ export class CatalogToolsService {
           toMcpReviews(await this.catalog.listProductReviews(product, query)),
         resourceIds: ({ items }) => items.map((item) => item.id),
       }),
-      defineTool({
+      definePublicTool({
         name: 'check_product_inventory',
         title: 'Check variant availability',
         description:

@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import type { PinoLogger } from 'nestjs-pino';
 import { AppException } from '../../common/errors/app.exception.js';
 import type { CatalogService } from '../catalog/catalog.service.js';
+import type { AgentToolsService } from './agent-tools.service.js';
 import { CatalogToolsService } from './catalog-tools.service.js';
 import { McpServerService } from './mcp-server.service.js';
 
@@ -11,6 +12,7 @@ function setup(catalog: Partial<CatalogService>) {
   const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() };
   const service = new McpServerService(
     new CatalogToolsService(catalog as CatalogService),
+    { tools: [] } as unknown as AgentToolsService,
     logger as unknown as PinoLogger,
   );
   const send = async (method: string, params: unknown) => {
@@ -22,7 +24,7 @@ function setup(catalog: Partial<CatalogService>) {
         'x-request-id': 'req-1',
       },
     });
-    return (await service.handle(request, { jsonrpc: '2.0', id: 1, method, params })).text();
+    return (await service.handle(request, { jsonrpc: '2.0', id: 1, method, params }, null)).text();
   };
   const call = (name: string, args: unknown) => send('tools/call', { name, arguments: args });
   return { call, logger };

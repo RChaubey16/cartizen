@@ -109,7 +109,7 @@ describe.each(PROTOCOLS)('MCP server on protocol $version (integration)', ({ ver
   describe('discovery', () => {
     it('identifies itself and lists the five read-only tools', async () => {
       expect(client.getNegotiatedProtocolVersion()).toBe(version);
-      expect(client.getServerVersion()).toMatchObject({ name: 'cartizen', version: '1.0.0' });
+      expect(client.getServerVersion()).toMatchObject({ name: 'cartizen', version: '1.1.0' });
       expect(client.getServerCapabilities()?.tools).toBeDefined();
       expect(client.getInstructions()).toMatch(/untrusted/);
 

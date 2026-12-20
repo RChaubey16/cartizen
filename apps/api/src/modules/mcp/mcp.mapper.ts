@@ -1,11 +1,15 @@
 import type {
+  Cart,
   CategoryNode,
+  GetOrderStatusOutput,
   GetProductDetailsOutput,
   GetProductReviewsOutput,
+  McpCart,
   McpCategory,
   McpMoney,
   McpProductSummary,
   Money,
+  Order,
   ProductDetail,
   ProductSummary,
   ReviewListResponse,
@@ -172,5 +176,57 @@ export function toMcpReviews(reviews: ReviewListResponse): GetProductReviewsOutp
     page,
     pageSize,
     total,
+  };
+}
+
+/**
+ * Maps a cart to its agent-facing form.
+ *
+ * @param cart - The cart as returned by the cart service.
+ * @returns The cart with formatted prices.
+ */
+export function toMcpCart(cart: Cart): McpCart {
+  return {
+    id: cart.id,
+    items: cart.items.map((item) => ({
+      itemId: item.id,
+      variantId: item.variantId,
+      productSlug: item.productSlug,
+      productName: cleanText(item.productName),
+      variantName: cleanText(item.variantName),
+      sku: item.sku,
+      attributes: item.attributes,
+      quantity: item.quantity,
+      unitPrice: toMcpMoney(item.unitPrice),
+      lineTotal: toMcpMoney(item.lineTotal),
+      availability: item.availability,
+      issue: item.issue,
+    })),
+    itemCount: cart.itemCount,
+    subtotal: cart.subtotal && toMcpMoney(cart.subtotal),
+    checkoutReady: cart.checkoutReady,
+  };
+}
+
+/**
+ * Maps an order to what an agent may know about it. Leaves out the delivery address,
+ * phone number and internal ids.
+ *
+ * @param order - The order as returned by the order service.
+ * @returns The order's status, total and items.
+ */
+export function toMcpOrderStatus(order: Order): NonNullable<GetOrderStatusOutput['order']> {
+  return {
+    orderNumber: order.orderNumber,
+    status: order.status,
+    total: toMcpMoney(order.total),
+    items: order.items.map((item) => ({
+      productName: cleanText(item.productName),
+      variantName: cleanText(item.variantName),
+      sku: item.sku,
+      quantity: item.quantity,
+    })),
+    placedAt: order.placedAt,
+    paymentDueBy: order.expiresAt,
   };
 }
