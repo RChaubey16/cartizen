@@ -13,6 +13,7 @@ import { RateLimitGuard } from './infrastructure/rate-limit/rate-limit.guard.js'
 import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { AgentsModule } from './modules/agents/agents.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
@@ -50,6 +51,7 @@ export class AppModule {
         CartModule,
         OrdersModule,
         PaymentsModule,
+        AgentsModule,
         AdminModule,
         McpModule,
       ],

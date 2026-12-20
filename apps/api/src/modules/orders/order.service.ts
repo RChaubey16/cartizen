@@ -90,6 +90,23 @@ export class OrderService {
   }
 
   /**
+   * Fetches one of the customer's own orders by its order number. Throws NOT_FOUND like
+   * getForCustomer.
+   *
+   * @param userId - The customer.
+   * @param orderNumber - The order number, e.g. "CZ-20261219-7KQ4M2".
+   * @returns The order.
+   */
+  async getByNumberForCustomer(userId: string, orderNumber: string): Promise<Order> {
+    const row = await this.prisma.order.findFirst({
+      where: { orderNumber, userId },
+      include: ORDER_INCLUDE,
+    });
+    if (!row) throw AppException.notFound('Order not found');
+    return toOrder(row);
+  }
+
+  /**
    * Cancels one of the customer's own unpaid orders and puts its stock back.
    * Throws NOT_FOUND for orders the customer doesn't own and CONFLICT when the
    * order can no longer be cancelled (e.g. it is paid).

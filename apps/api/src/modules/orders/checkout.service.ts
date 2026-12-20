@@ -18,6 +18,16 @@ export const CHECKOUT_SCOPE = 'checkout';
 /** A checkout's result, and whether it was replayed from an earlier identical request. */
 export type CheckoutResult = { order: Order; replayed: boolean };
 
+/** Extra conditions for checkouts that don't come straight from the customer's cart page. */
+export type CheckoutOptions = {
+  /** Keeps these idempotency keys apart from the ones customers choose. */
+  scope?: string;
+  /** What the customer agreed to buy. Any other cart content fails with CONFLICT. */
+  expectedLines?: readonly { variantId: string; quantity: number }[];
+  /** Runs in the same transaction once the order is written; throwing undoes the order. */
+  onPlaced?: (tx: Prisma.TransactionClient, order: Order) => Promise<void>;
+};
+
 /** Order placement does several statements per line; allow more than the 5 s default. */
 const CHECKOUT_TIMEOUT_MS = 15_000;
 /** A random order-number collision is ~1 in a billion per day; retrying once is plenty. */
@@ -61,14 +71,16 @@ export class CheckoutService {
    * @param userId - The customer.
    * @param idempotencyKey - The client's Idempotency-Key header.
    * @param input - The delivery address and, optionally, the total the customer agreed to.
+   * @param options - Extra conditions, for agent-prepared checkouts.
    * @returns The order, and whether it was replayed.
    */
   async checkout(
     userId: string,
     idempotencyKey: string,
     input: CheckoutRequest,
+    options: CheckoutOptions = {},
   ): Promise<CheckoutResult> {
-    const ref = { userId, scope: CHECKOUT_SCOPE, key: idempotencyKey };
+    const ref = { userId, scope: options.scope ?? CHECKOUT_SCOPE, key: idempotencyKey };
     const requestHash = this.idempotency.hashRequest(input);
 
     for (let attempt = 1; ; attempt += 1) {
@@ -79,7 +91,11 @@ export class CheckoutService {
             const stored = await this.idempotency.find<Order>(tx, ref, requestHash);
             if (stored) return { order: stored.body, replayed: true };
 
+            if (options.expectedLines && !hasSameLines(cart, options.expectedLines)) {
+              throw AppException.conflict('The cart changed since this checkout was prepared');
+            }
             const order = await this.placeOrder(tx, userId, cart, input);
+            await options.onPlaced?.(tx, order);
             await this.idempotency.save(
               tx,
               ref,
@@ -203,6 +219,24 @@ export class CheckoutService {
     });
     return toOrder(saved);
   }
+}
+
+/**
+ * Compares a cart with what the customer agreed to, ignoring the order of the lines.
+ *
+ * @param cart - The locked cart, if there is one.
+ * @param expected - The agreed variants and quantities, one line per variant.
+ * @returns True when both hold exactly the same items.
+ */
+function hasSameLines(
+  cart: LockedCart | null,
+  expected: readonly { variantId: string; quantity: number }[],
+): boolean {
+  const quantities = new Map(cart?.lines.map((line) => [line.variantId, line.quantity]));
+  return (
+    quantities.size === expected.length &&
+    expected.every((line) => quantities.get(line.variantId) === line.quantity)
+  );
 }
 
 /**

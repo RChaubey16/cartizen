@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { CartController } from './cart.controller.js';
 import { CartService } from './cart.service.js';
 
 @Module({
-  imports: [CatalogModule, InventoryModule],
+  imports: [AuditModule, CatalogModule, InventoryModule],
   controllers: [CartController],
   providers: [CartService],
   exports: [CartService],

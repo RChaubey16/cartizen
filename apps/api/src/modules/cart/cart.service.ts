@@ -10,6 +10,8 @@ import { Prisma } from '@cartizen/database';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { AppException } from '../../common/errors/app.exception.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
+import type { Actor } from '../audit/actor.js';
+import { AuditService } from '../audit/audit.service.js';
 import { ProductService } from '../catalog/product.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { ANONYMOUS_CART_TTL_DAYS } from './cart-cookie.js';
@@ -42,6 +44,7 @@ export class CartService {
     private readonly prisma: PrismaService,
     private readonly products: ProductService,
     private readonly inventory: InventoryService,
+    private readonly audit: AuditService,
     @InjectPinoLogger(CartService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -66,9 +69,10 @@ export class CartService {
    *
    * @param owner - The signed-in user or anonymous visitor.
    * @param input - The variant and how many units to add.
+   * @param actor - Set when an agent makes the change, to audit it.
    * @returns The updated cart, and the anonymous token when the cookie must be (re)set.
    */
-  async addItem(owner: CartOwner, input: AddCartItemRequest): Promise<CartResult> {
+  async addItem(owner: CartOwner, input: AddCartItemRequest, actor?: Actor): Promise<CartResult> {
     const snapshot = (await this.products.getVariantSnapshots([input.variantId])).get(
       input.variantId,
     );
@@ -94,6 +98,10 @@ export class CartService {
         await tx.cartItem.create({ data: { cartId, variantId: input.variantId, quantity } });
       }
       await this.touch(tx, cartId, owner);
+      await this.auditChange(tx, actor, 'cart.add_item', cartId, {
+        variantId: input.variantId,
+        quantity,
+      });
     });
 
     return { cart: await this.view(cartId), ...(anonymousToken ? { anonymousToken } : {}) };
@@ -106,9 +114,15 @@ export class CartService {
    * @param owner - The signed-in user or anonymous visitor.
    * @param itemId - The cart line.
    * @param quantity - The new quantity.
+   * @param actor - Set when an agent makes the change, to audit it.
    * @returns The updated cart.
    */
-  async updateItem(owner: CartOwner, itemId: string, quantity: number): Promise<Cart> {
+  async updateItem(
+    owner: CartOwner,
+    itemId: string,
+    quantity: number,
+    actor?: Actor,
+  ): Promise<Cart> {
     const cartId = await this.requireActiveCartId(owner);
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, cartId);
@@ -118,6 +132,10 @@ export class CartService {
       if (quantity > line.quantity) await this.assertQuantityAllowed(tx, line.variantId, quantity);
       await tx.cartItem.update({ where: { id: itemId }, data: { quantity } });
       await this.touch(tx, cartId, owner);
+      await this.auditChange(tx, actor, 'cart.update_item', cartId, {
+        variantId: line.variantId,
+        quantity,
+      });
     });
     return this.view(cartId);
   }
@@ -127,12 +145,31 @@ export class CartService {
    *
    * @param owner - The signed-in user or anonymous visitor.
    * @param itemId - The cart line.
+   * @param actor - Set when an agent makes the change, to audit it.
    * @returns The updated cart.
    */
-  async removeItem(owner: CartOwner, itemId: string): Promise<Cart> {
+  async removeItem(owner: CartOwner, itemId: string, actor?: Actor): Promise<Cart> {
     const cartId = await this.requireActiveCartId(owner);
-    const { count } = await this.prisma.cartItem.deleteMany({ where: { id: itemId, cartId } });
-    if (count === 0) throw AppException.notFound('Cart item not found');
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.cartItem.deleteMany({ where: { id: itemId, cartId } });
+      if (count === 0) throw AppException.notFound('Cart item not found');
+      await this.auditChange(tx, actor, 'cart.remove_item', cartId, { itemId });
+    });
+    return this.view(cartId);
+  }
+
+  /**
+   * Makes sure the user has an active cart, creating an empty one if needed.
+   *
+   * @param actor - The user, and the agent acting for them.
+   * @returns The user's cart.
+   */
+  async openCart(actor: Actor): Promise<Cart> {
+    const { userId } = actor;
+    const existing = await this.findActiveCartId({ userId });
+    if (existing) return this.view(existing);
+    const { cartId } = await this.ensureCart({ userId });
+    await this.auditChange(this.prisma, actor, 'cart.create', cartId, {});
     return this.view(cartId);
   }
 
@@ -333,6 +370,28 @@ export class CartService {
    */
   private async lock(tx: Prisma.TransactionClient, cartId: string): Promise<void> {
     await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cartId}::uuid FOR UPDATE`;
+  }
+
+  /**
+   * Records a cart change made by an agent in the audit log. Customers' own cart changes
+   * are not audited.
+   *
+   * @param db - The transaction that makes the change.
+   * @param actor - Who made it, if it came from an agent.
+   * @param action - What was done, e.g. "cart.add_item".
+   * @param cartId - The cart.
+   * @param metadata - The variant and quantity.
+   * @returns Resolves once the entry is written (or not needed).
+   */
+  private async auditChange(
+    db: Prisma.TransactionClient,
+    actor: Actor | undefined,
+    action: string,
+    cartId: string,
+    metadata: Prisma.InputJsonObject,
+  ): Promise<void> {
+    if (!actor) return;
+    await this.audit.record(db, actor, { action, entityType: 'cart', entityId: cartId, metadata });
   }
 
   /**

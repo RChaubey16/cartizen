@@ -14,6 +14,6 @@ import { OrdersController } from './orders.controller.js';
   imports: [AuditModule, CartModule, CatalogModule, InventoryModule, UsersModule],
   controllers: [CheckoutController, OrdersController],
   providers: [CheckoutService, OrderService, OrderExpiryService],
-  exports: [OrderService],
+  exports: [CheckoutService, OrderService],
 })
 export class OrdersModule {}
