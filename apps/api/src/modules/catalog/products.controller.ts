@@ -14,6 +14,7 @@ import {
   ReviewListResponseSchema,
 } from '@cartizen/contracts';
 import { ApiErrorResponses } from '../../common/openapi/api-error-responses.js';
+import { RateLimit } from '../../infrastructure/rate-limit/rate-limit.decorator.js';
 import { CatalogService } from './catalog.service.js';
 import { Public } from '../identity/auth.decorators.js';
 
@@ -30,6 +31,9 @@ export class ProductsController {
    * @returns One page of product summaries with the total count.
    */
   @Get()
+  // Search is the most expensive public read. Generous, because shoppers behind one
+  // network address share it.
+  @RateLimit({ name: 'catalog-ip', by: 'ip', limit: 600, windowSeconds: 60 })
   @ApiOperation({
     summary: 'Search and list products',
     description:
@@ -37,7 +41,7 @@ export class ProductsController {
       '`category` accepts an id or slug and includes subcategories.',
   })
   @ApiResponse({ status: 200, standardSchema: ProductListResponseSchema })
-  @ApiErrorResponses(400, 404)
+  @ApiErrorResponses(400, 404, 429)
   list(
     @Query({ schema: ProductSearchQuerySchema }) query: ProductSearchQuery,
   ): Promise<ProductListResponse> {

@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import type { CategoryNode, CategoryTreeResponse, ProductListResponse } from '@cartizen/contracts';
+import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { requestJson } from './error';
 
@@ -10,14 +11,20 @@ const API_URL =
 
 /**
  * Reads public data while rendering on the server. Never cached, because stock and prices
- * must be current, and never carries the visitor's cookies. Throws ApiError on failure.
+ * must be current, and never carries the visitor's cookies. Passes on the visitor's address
+ * (X-Forwarded-For), so the API's rate limits count visitors, not this server. The API trusts
+ * it only as far as TRUST_PROXY_HOPS allows. Throws ApiError on failure.
  *
  * @param path - The path under /api/v1.
  * @returns The parsed answer.
  */
 export async function serverGet<T>(path: string): Promise<T> {
   await connection();
-  return requestJson<T>(`${API_URL}/api/v1${path}`, { cache: 'no-store' });
+  const forwardedFor = (await headers()).get('x-forwarded-for');
+  return requestJson<T>(`${API_URL}/api/v1${path}`, {
+    cache: 'no-store',
+    ...(forwardedFor ? { headers: { 'x-forwarded-for': forwardedFor } } : {}),
+  });
 }
 
 /**
