@@ -51,6 +51,14 @@ export interface PaymentProvider {
    */
   refund(providerPaymentId: string, idempotencyKey: string): Promise<string>;
 
+  /**
+   * Looks for a captured payment of a provider order, for when its webhook never arrived.
+   * Returns null when nothing was captured.
+   */
+  findCapture(
+    providerReference: string,
+  ): Promise<Extract<PaymentWebhookAction, { kind: 'captured' }> | null>;
+
   /** Checks the signature over the raw body and reads the event. Throws UNAUTHORIZED. */
   verifyWebhook(rawBody: Buffer, headers: IncomingHttpHeaders): PaymentWebhook;
 }

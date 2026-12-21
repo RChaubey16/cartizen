@@ -20,6 +20,7 @@ import { createTestPrisma, resetDatabase } from './helpers/database.js';
 import { createShopper, placeOrder, type Shopper } from './helpers/shop.js';
 
 const WEBHOOK_SECRET = 'integration-webhook-secret';
+const ALERT_URL = 'https://alerts.example.com/hook';
 
 describe('Payments API (integration)', () => {
   let app: NestFastifyApplication;
@@ -28,6 +29,8 @@ describe('Payments API (integration)', () => {
   let variantId: string;
   let providerCalls: { url: string; headers: Record<string, string>; body: unknown }[];
   let providerStatus: number;
+  /** What the provider says was paid for each of its orders. */
+  let providerPayments: Map<string, Record<string, unknown>[]>;
 
   beforeAll(async () => {
     prisma = createTestPrisma();
@@ -35,6 +38,7 @@ describe('Payments API (integration)', () => {
       RAZORPAY_KEY_ID: 'rzp_test_integration',
       RAZORPAY_KEY_SECRET: 'integration-key-secret',
       RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ALERT_WEBHOOK_URL: ALERT_URL,
     });
   });
 
@@ -47,12 +51,18 @@ describe('Payments API (integration)', () => {
     await resetDatabase(prisma);
     providerCalls = [];
     providerStatus = 200;
+    providerPayments = new Map();
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       providerCalls.push({
         url: String(url),
         headers: init!.headers as Record<string, string>,
-        body: JSON.parse(String(init!.body)),
+        body: init!.body === undefined ? undefined : JSON.parse(String(init!.body)),
       });
+      const listed = /\/orders\/([^/]+)\/payments$/.exec(String(url));
+      if (listed) {
+        const items = providerPayments.get(decodeURIComponent(listed[1]!)) ?? [];
+        return new Response(JSON.stringify({ items }), { status: providerStatus });
+      }
       const prefix = String(url).endsWith('/refund') ? 'rfnd' : 'order';
       return new Response(JSON.stringify({ id: `${prefix}_${randomUUID()}` }), {
         status: providerStatus,
@@ -276,6 +286,16 @@ describe('Payments API (integration)', () => {
       expect(await orderStatus(order.id)).toBe('PAID');
     });
 
+    it('alerts a person when the amount is wrong', async () => {
+      const { providerOrderId } = await orderWithPayment();
+      providerCalls = [];
+      await webhook('payment.captured', { id: 'pay_1', order_id: providerOrderId, amount: 1 });
+      const alert = providerCalls.find((call) => call.url === ALERT_URL);
+      expect(alert?.body).toMatchObject({
+        text: expect.stringContaining('Payment needs manual attention\noutcome: AMOUNT_MISMATCH'),
+      });
+    });
+
     it('acknowledges payments it does not know', async () => {
       const response = await webhook('payment.captured', { id: 'pay_x', order_id: 'order_x' });
       expect(response.statusCode).toBe(200);
@@ -293,6 +313,88 @@ describe('Payments API (integration)', () => {
       await webhook('refund.processed', { ...payment, amount_refunded: 499_900 });
       expect(await orderStatus(order.id)).toBe('REFUNDED');
       expect(await stock()).toBe(4); // refunds never restock
+    });
+  });
+
+  describe('when a webhook never comes', () => {
+    /** Makes a payment look as if it was started some minutes ago and last checked then. */
+    const age = (minutes: number) => {
+      const at = new Date(Date.now() - minutes * 60_000);
+      return prisma.payment.updateMany({ data: { createdAt: at, updatedAt: at } });
+    };
+    const reconcile = () => app.get(PaymentService).reconcile();
+
+    it('finds the capture at the provider and marks the order paid, once', async () => {
+      const { order, providerOrderId } = await orderWithPayment();
+      providerPayments.set(providerOrderId, [
+        { id: 'pay_failed', amount: 499_900, currency: 'INR', status: 'failed' },
+        { id: 'pay_1', amount: 499_900, currency: 'INR', status: 'captured' },
+      ]);
+      expect(await reconcile()).toBe(0); // too soon: the webhook may still come
+      await age(6);
+      expect(await reconcile()).toBe(1);
+      expect(await orderStatus(order.id)).toBe('PAID');
+      expect(await prisma.payment.findFirstOrThrow()).toMatchObject({
+        status: 'CAPTURED',
+        providerPaymentId: 'pay_1',
+      });
+
+      // The webhook arrives after all, and changes nothing.
+      const late = await webhook('payment.captured', { id: 'pay_1', order_id: providerOrderId });
+      expect(late.statusCode).toBe(200);
+      expect(await prisma.paymentEvent.findMany({ orderBy: { createdAt: 'asc' } })).toEqual([
+        expect.objectContaining({ type: 'reconciliation', outcome: 'ORDER_PAID' }),
+        expect.objectContaining({ type: 'payment.captured', outcome: 'IGNORED' }),
+      ]);
+    });
+
+    it('asks less often as time passes, and stops after three days', async () => {
+      const { providerOrderId } = await orderWithPayment();
+      const asked = () =>
+        providerCalls.filter((call) => call.url.endsWith(`/${providerOrderId}/payments`)).length;
+      await age(6);
+      await reconcile();
+      expect(asked()).toBe(1);
+      await reconcile();
+      expect(asked()).toBe(1); // checked a moment ago
+
+      // Created an hour ago and checked 20 minutes ago: the next check is 40 minutes later.
+      await prisma.payment.updateMany({
+        data: {
+          createdAt: new Date(Date.now() - 60 * 60_000),
+          updatedAt: new Date(Date.now() - 20 * 60_000),
+        },
+      });
+      await reconcile();
+      expect(asked()).toBe(1);
+
+      await age(4 * 24 * 60);
+      await reconcile();
+      expect(asked()).toBe(1);
+    });
+
+    it('refunds when the order expired before the payment was found', async () => {
+      const { order, providerOrderId } = await orderWithPayment();
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      await app.get(OrderService).expireStale();
+      providerPayments.set(providerOrderId, [
+        { id: 'pay_1', amount: 499_900, currency: 'INR', status: 'captured' },
+      ]);
+      await age(45);
+      expect(await reconcile()).toBe(1);
+      expect(await orderStatus(order.id)).toBe('EXPIRED');
+      expect((await prisma.payment.findFirstOrThrow()).status).toBe('REFUND_PENDING');
+    });
+
+    it('keeps going when the provider fails', async () => {
+      await orderWithPayment();
+      await age(6);
+      providerStatus = 500;
+      expect(await reconcile()).toBe(0);
+      expect((await prisma.payment.findFirstOrThrow()).status).toBe('CREATED');
     });
   });
 

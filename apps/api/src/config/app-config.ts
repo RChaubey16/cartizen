@@ -16,7 +16,7 @@ const commaSeparated = z
  * @param schema - The rule for a non-empty value.
  * @returns A schema that yields undefined when the variable is missing or empty.
  */
-const optional = (schema: z.ZodString) =>
+const optional = (schema: z.ZodString | z.ZodURL) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 const EnvFieldsSchema = z.object({
@@ -45,6 +45,11 @@ const EnvFieldsSchema = z.object({
   ),
   RAZORPAY_KEY_SECRET: optional(z.string()),
   RAZORPAY_WEBHOOK_SECRET: optional(z.string().min(16, 'must be at least 16 characters')),
+  /**
+   * Receives a short message when money needs a person's attention (Slack, Discord or any
+   * endpoint taking JSON). Leave empty to rely on the error log alone.
+   */
+  ALERT_WEBHOOK_URL: optional(z.url({ protocol: /^https?$/ })),
 });
 
 export const EnvSchema = EnvFieldsSchema.superRefine((env, context) => {

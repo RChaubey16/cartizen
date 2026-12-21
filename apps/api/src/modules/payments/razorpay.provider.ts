@@ -15,6 +15,16 @@ const API_URL = 'https://api.razorpay.com/v1';
 const TIMEOUT_MS = 10_000;
 
 const CreatedSchema = z.object({ id: z.string().min(1) });
+const PaymentListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      amount: z.number().int(),
+      currency: z.string(),
+      status: z.string(),
+    }),
+  ),
+});
 
 const PaymentEntitySchema = z.object({
   id: z.string(),
@@ -59,8 +69,8 @@ export class RazorpayProvider implements PaymentProvider {
    * @param request - The amount, currency and our order number.
    * @returns The Razorpay order id.
    */
-  createOrder({ amountMinor, currency, orderNumber }: ProviderOrderRequest): Promise<string> {
-    return this.post('/orders', {
+  async createOrder({ amountMinor, currency, orderNumber }: ProviderOrderRequest): Promise<string> {
+    return this.created('POST', '/orders', {
       amount: amountMinor,
       currency,
       // Razorpay rejects a repeated receipt, so a retry after a timeout needs a new one.
@@ -77,11 +87,36 @@ export class RazorpayProvider implements PaymentProvider {
    * @returns The Razorpay refund id.
    */
   refund(providerPaymentId: string, idempotencyKey: string): Promise<string> {
-    return this.post(
+    return this.created(
+      'POST',
       `/payments/${encodeURIComponent(providerPaymentId)}/refund`,
       {},
       { 'x-refund-idempotency': idempotencyKey },
     );
+  }
+
+  /**
+   * Asks Razorpay whether any attempt to pay a Razorpay order was captured.
+   *
+   * @param providerReference - The Razorpay order id.
+   * @returns The captured payment, or null.
+   */
+  async findCapture(
+    providerReference: string,
+  ): Promise<Extract<PaymentWebhookAction, { kind: 'captured' }> | null> {
+    const { items } = PaymentListSchema.parse(
+      await this.request('GET', `/orders/${encodeURIComponent(providerReference)}/payments`),
+    );
+    const captured = items.find((item) => item.status === 'captured');
+    return captured
+      ? {
+          kind: 'captured',
+          providerReference,
+          providerPaymentId: captured.id,
+          amountMinor: captured.amount,
+          currency: captured.currency,
+        }
+      : null;
   }
 
   /**
@@ -118,41 +153,78 @@ export class RazorpayProvider implements PaymentProvider {
   }
 
   /**
-   * Calls the Razorpay API. Throws SERVICE_UNAVAILABLE when it can't be reached or
-   * refuses the request; the underlying reason is kept as the error's cause.
+   * Creates something at Razorpay. Throws like request.
    *
+   * @param method - The HTTP method.
    * @param path - The path under /v1.
    * @param body - The JSON body.
    * @param headers - Extra headers.
    * @returns The id of the created resource.
    */
-  private async post(
+  private async created(
+    method: 'POST',
     path: string,
     body: Record<string, unknown>,
     headers: Record<string, string> = {},
   ): Promise<string> {
+    const answer = await this.request(method, path, body, headers);
+    try {
+      return CreatedSchema.parse(answer).id;
+    } catch (error) {
+      throw this.unavailable(error);
+    }
+  }
+
+  /**
+   * Calls the Razorpay API. Throws SERVICE_UNAVAILABLE when it can't be reached or
+   * refuses the request; the underlying reason is kept as the error's cause.
+   *
+   * @param method - The HTTP method.
+   * @param path - The path under /v1.
+   * @param body - The JSON body, for writes.
+   * @param headers - Extra headers.
+   * @returns The parsed answer.
+   */
+  private async request(
+    method: 'GET' | 'POST',
+    path: string,
+    body?: Record<string, unknown>,
+    headers: Record<string, string> = {},
+  ): Promise<unknown> {
     try {
       const response = await fetch(API_URL + path, {
-        method: 'POST',
+        method,
         headers: {
           authorization: `Basic ${Buffer.from(`${this.publicKey}:${this.keySecret}`).toString('base64')}`,
-          'content-type': 'application/json',
+          ...(body ? { 'content-type': 'application/json' } : {}),
           ...headers,
         },
-        body: JSON.stringify(body),
+        ...(body ? { body: JSON.stringify(body) } : {}),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       const text = await response.text();
       if (!response.ok) {
         throw new Error(`Razorpay answered ${response.status}: ${text.slice(0, 500)}`);
       }
-      return CreatedSchema.parse(JSON.parse(text)).id;
+      return JSON.parse(text) as unknown;
     } catch (error) {
+      throw this.unavailable(error);
+    }
+  }
+
+  /**
+   * Wraps a failed call in the error customers may see.
+   *
+   * @param error - The real reason, kept as the cause for the log.
+   * @returns SERVICE_UNAVAILABLE.
+   */
+  private unavailable(error: unknown): AppException {
+    {
       const unavailable = AppException.unavailable(
         'The payment provider is not available right now. Please try again.',
       );
       unavailable.cause = error;
-      throw unavailable;
+      return unavailable;
     }
   }
 }

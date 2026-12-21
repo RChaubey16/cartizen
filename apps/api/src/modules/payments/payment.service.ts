@@ -7,6 +7,7 @@ import type {
 import { type Payment, Prisma } from '@cartizen/database';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { AppException } from '../../common/errors/app.exception.js';
+import { AlertService } from '../../infrastructure/alerts/alert.service.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { OrderService } from '../orders/order.service.js';
 import {
@@ -34,6 +35,9 @@ const NEEDS_ATTENTION = new Set<WebhookOutcome>([
   'REFUND_FAILED',
 ]);
 
+/** How long a started payment is looked up at the provider when its webhook doesn't come. */
+const RECONCILE_FOR_DAYS = 3;
+
 /** The smallest amount the provider accepts, in minor units. */
 const MIN_AMOUNT_MINOR = 100;
 
@@ -47,6 +51,7 @@ export class PaymentService {
     private readonly prisma: PrismaService,
     private readonly orders: OrderService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly alerts: AlertService,
     @InjectPinoLogger(PaymentService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -164,10 +169,58 @@ export class PaymentService {
     const line = { event: 'payment.webhook', eventId, type, ...result };
     if (result.outcome !== 'DUPLICATE' && NEEDS_ATTENTION.has(result.outcome)) {
       this.logger.error(line, 'Payment needs manual attention');
+      await this.alerts.send('Payment needs manual attention', {
+        outcome: result.outcome,
+        eventType: type,
+        paymentId: result.paymentId,
+      });
     } else {
       this.logger.info(line, 'Payment webhook processed');
     }
     return result.outcome;
+  }
+
+  /**
+   * Catches payments whose webhook never arrived, by asking the provider about payments that
+   * were started but not captured. Each payment is asked about at growing intervals (after
+   * 5, 10, 20, 40 minutes and so on) for three days; touching it moves the next check, also
+   * for other instances. A capture found this way is handled exactly like its webhook, so a
+   * webhook arriving later changes nothing.
+   *
+   * @param limit - The most payments to check in one run.
+   * @returns How many captured payments were found.
+   */
+  async reconcile(limit = 20): Promise<number> {
+    if (!this.provider.enabled) return 0;
+    const due = await this.prisma.$queryRaw<{ id: string; providerReference: string }[]>`
+      SELECT id, provider_reference AS "providerReference" FROM payments
+      WHERE status = 'CREATED'
+        AND created_at > now() - make_interval(days => ${RECONCILE_FOR_DAYS})
+        AND updated_at < now() - greatest(interval '5 minutes', updated_at - created_at)
+      ORDER BY updated_at
+      LIMIT ${limit}`;
+    let found = 0;
+    for (const { id, providerReference } of due) {
+      const { count } = await this.prisma.payment.updateMany({
+        where: { id, status: 'CREATED' },
+        data: { updatedAt: new Date() },
+      });
+      if (count === 0) continue; // a webhook or another instance got there first
+      try {
+        const capture = await this.provider.findCapture(providerReference);
+        if (!capture) continue;
+        const outcome = await this.handleWebhook({
+          eventId: `reconcile:${capture.providerPaymentId}`,
+          type: 'reconciliation',
+          action: capture,
+        });
+        this.logger.warn({ paymentId: id, outcome }, 'Found a payment whose webhook never came');
+        found += 1;
+      } catch (error) {
+        this.logger.error({ err: error, paymentId: id }, 'Could not check a payment');
+      }
+    }
+    return found;
   }
 
   /**
