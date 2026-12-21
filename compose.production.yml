@@ -1,0 +1,137 @@
+# Production stack, deployed by Coolify (Docker Compose build pack). See docs/DEPLOYMENT.md.
+# Only the gateway gets a domain; everything else is reachable on the private network only.
+#
+# Locally: docker compose -f compose.production.yml --env-file <file> -p cartizen-prod up -d --build
+
+services:
+  gateway:
+    build: infrastructure/gateway
+    restart: unless-stopped
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      SITE_URL: ${SITE_URL:?}
+    depends_on:
+      api: { condition: service_healthy }
+    stop_grace_period: 30s
+    logging: *logging
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://cartizen:${POSTGRES_PASSWORD:?}@postgres:5432/cartizen
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      CORS_ORIGINS: ${SITE_URL:?}
+      WEB_APP_URL: ${SITE_URL:?}
+      # Coolify's proxy, then the gateway.
+      TRUST_PROXY_HOPS: 2
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    stop_grace_period: 30s
+    logging: *logging
+
+  # Runs once per deployment, after a fresh backup, and exits.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    restart: 'no'
+    exclude_from_hc: true
+    environment:
+      DATABASE_URL: postgresql://cartizen:${POSTGRES_PASSWORD:?}@postgres:5432/cartizen
+    depends_on:
+      postgres: { condition: service_healthy }
+      backup: { condition: service_healthy }
+    logging: *logging
+
+  backup:
+    build: infrastructure/backup
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://cartizen:${POSTGRES_PASSWORD:?}@postgres:5432/cartizen
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?}
+      BACKUP_DESTINATION: s3:${BACKUP_S3_BUCKET:?}/${BACKUP_S3_PREFIX:-cartizen}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+      RCLONE_CONFIG_S3_TYPE: s3
+      RCLONE_CONFIG_S3_PROVIDER: ${BACKUP_S3_PROVIDER:-Other}
+      RCLONE_CONFIG_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?}
+      RCLONE_CONFIG_S3_REGION: ${BACKUP_S3_REGION:-auto}
+      RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:?}
+      RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:?}
+      # Keys may be limited to objects; don't try to create the bucket.
+      RCLONE_S3_NO_CHECK_BUCKET: 'true'
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  postgres:
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cartizen
+      POSTGRES_USER: cartizen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U cartizen -d cartizen']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    stop_grace_period: 60s
+    logging: *logging
+
+  redis:
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    # Cache and rate-limit counters only; losing them is harmless, so old keys are evicted.
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --requirepass
+      - ${REDIS_PASSWORD:?}
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+volumes:
+  postgres-data:
+  redis-data:

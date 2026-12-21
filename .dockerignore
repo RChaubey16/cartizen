@@ -1,0 +1,23 @@
+# Only sources go into the build context; everything is installed and built inside.
+**/node_modules
+**/dist
+**/.next
+**/.next-e2e
+**/.turbo
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.husky
+.claude
+.vscode
+.idea
+docs
+infrastructure/k6
+**/*.log
+**/.DS_Store

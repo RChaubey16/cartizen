@@ -1,0 +1,16 @@
+# Additions for testing the production stack away from Coolify: the gateway on a local port,
+# and a stand-in for S3 (rclone serving a folder) so backups can be written and restored.
+services:
+  gateway:
+    ports: ['127.0.0.1:${GATEWAY_PORT:-8080}:8080']
+  backup:
+    depends_on:
+      s3: { condition: service_started }
+  s3:
+    image: ${COMPOSE_PROJECT_NAME}-backup
+    pull_policy: never
+    entrypoint:
+      - sh
+      - -c
+      - mkdir -p /tmp/s3/backups && exec rclone serve s3 --addr :8333 --auth-key ci-access-key,ci-secret-key /tmp/s3
+    healthcheck: { disable: true }
