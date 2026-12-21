@@ -40,6 +40,10 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      # Fails on known high or critical flaws in production dependencies.
+      - name: Audit dependencies
+        run: pnpm audit --prod --audit-level high
+
       - name: Lint, typecheck, unit test and build
         run: pnpm turbo run lint typecheck test build
 
@@ -93,3 +97,30 @@ jobs:
           name: playwright-traces
           path: apps/web/test-results
           retention-days: 7
+
+  stack:
+    name: Production images and stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT: cartizen-ci
+    steps:
+      - uses: actions/checkout@v7
+
+      # Builds every image, starts the stack as Coolify would, and checks it: health, smoke test,
+      # and a backup that is restored and compared.
+      - name: Build and test the production stack
+        run: infrastructure/ci/test-stack.sh
+
+      # Fixable high and critical flaws in the images fail the build.
+      - name: Scan the images
+        run: |
+          for image in api web migrate gateway backup; do
+            echo "::group::$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$HOME/.cache/trivy:/root/.cache" \
+              aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
+              "$COMPOSE_PROJECT-$image"
+            echo "::endgroup::"
+          done
