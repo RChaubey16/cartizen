@@ -1,6 +1,7 @@
 import type { SessionResponse } from '@cartizen/contracts';
 import { ApiError, requestJson } from './error';
 
+/** Empty in production, where the API shares the shop's host. */
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 let session: Promise<SessionResponse | null> | undefined;

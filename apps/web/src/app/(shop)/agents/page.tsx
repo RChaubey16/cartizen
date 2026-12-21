@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Abilities, AGENT_CAN, AGENT_NEVER } from '@/components/agent/abilities';
 import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
@@ -32,7 +33,9 @@ const STEPS = [
  *
  * @returns The page.
  */
-export default function AgentsPage() {
+export default async function AgentsPage() {
+  // The address in the command is read when the page is requested, not when it is built.
+  await connection();
   return (
     <>
       <section className="dark bg-[#111] text-foreground">
