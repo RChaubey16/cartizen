@@ -115,7 +115,7 @@ jobs:
       # Fixable high and critical flaws in the images fail the build.
       - name: Scan the images
         run: |
-          for image in api web migrate gateway backup; do
+          for image in api web migrate gateway backup postgres redis; do
             echo "::group::$image"
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$HOME/.cache/trivy:/root/.cache" \

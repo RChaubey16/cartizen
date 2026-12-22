@@ -1,0 +1,35 @@
+# Weekly update pull requests, grouped so they stay reviewable. CI tests each one, including a
+# full start of the production stack and an image scan. The cooldown matches the project's rule of
+# not taking brand-new releases.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned on purpose: see CLAUDE.md (TypeScript 7 waits for typescript-eslint and ts-jest).
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/web
+      - /infrastructure/gateway
+      - /infrastructure/backup
+      - /infrastructure/postgres
+      - /infrastructure/redis
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ['*']
