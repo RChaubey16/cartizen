@@ -1,6 +1,6 @@
 # Backend summary
 
-State of the Cartizen backend at the end of Phase 6. Details live in the
+State of the Cartizen backend at the end of Phase 6, with the gaps updated in Phase 8. Details live in the
 [architecture](Cartizen_Technical_Architecture.md), [MCP](MCP.md) and [payments](PAYMENTS.md) docs;
 every endpoint with its schemas is in [openapi.json](api/openapi.json).
 
@@ -11,7 +11,8 @@ every endpoint with its schemas is in [openapi.json](api/openapi.json).
 - **Accounts:** register, login, profile, password, addresses.
 - **Cart and checkout:** anonymous carts that merge at login, idempotent checkout, stock reserved
   for 30 minutes by default, order history, cancelling.
-- **Payments:** Razorpay test mode, with verified webhooks and automatic refunds of late payments.
+- **Payments:** Razorpay test mode, with verified webhooks, automatic refunds of late payments,
+  a check with Razorpay for payments whose webhook never came, and alerts when money needs a person.
 - **Admin:** products, variants, images, categories, stock adjustments with history, orders, audit log.
 - **AI agents:** an MCP server with five public catalogue tools, and seven tools that act for a user
   with a scoped access token. Orders always need the user's confirmation.
@@ -74,14 +75,12 @@ first once test keys are set up.
 
 ## Known gaps
 
-| Gap                                                                              | Consequence, and what to do                                                                                        |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| No admin refund endpoint                                                         | Refund in the Razorpay dashboard; the webhook updates the order                                                    |
-| No reconciliation with Razorpay                                                  | If a webhook never arrives, the order expires although the customer was charged, and nothing refunds them. Phase 8 |
-| Mismatched amounts, double payments and failed dashboard refunds are only logged | Needs alerting on "Payment needs manual attention". Phase 8                                                        |
-| Orders under ₹1 can't be paid online                                             | Razorpay's minimum                                                                                                 |
-| Changing the password doesn't revoke access tokens                               | The user revokes them separately; the UI should say so                                                             |
-| No password reset or email verification, and no emails at all                    | Needs an email provider                                                                                            |
-| Reviews can't be written or moderated through the API                            | Only seeded reviews are shown                                                                                      |
-| Images are added by URL                                                          | There is no upload                                                                                                 |
-| Agents authenticate with copied tokens                                           | OAuth is the planned upgrade                                                                                       |
+| Gap                                                           | Consequence, and what to do                                     |
+| ------------------------------------------------------------- | --------------------------------------------------------------- |
+| No admin refund endpoint                                      | Refund in the Razorpay dashboard; the webhook updates the order |
+| Orders under ₹1 can't be paid online                          | Razorpay's minimum                                              |
+| Changing the password doesn't revoke access tokens            | The user revokes them separately; the UI should say so          |
+| No password reset or email verification, and no emails at all | Needs an email provider                                         |
+| Reviews can't be written or moderated through the API         | Only seeded reviews are shown                                   |
+| Images are added by URL                                       | There is no upload                                              |
+| Agents authenticate with copied tokens                        | OAuth is the planned upgrade                                    |

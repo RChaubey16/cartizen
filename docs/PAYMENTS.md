@@ -23,6 +23,12 @@ starting a payment answers 503.
 | `refund.failed`, wrong amount, paid twice | Logged as an error: "Payment needs manual attention"           |
 | anything else, including `payment.failed` | Recorded and ignored; the customer can try again               |
 
+If a webhook never arrives, the API finds the payment itself: it asks Razorpay about payments that
+were started but not confirmed after 5, 10, 20, 40 minutes and so on, for three days, and applies a
+capture exactly like its webhook (stored as a `reconciliation` event). The problems marked "needs
+manual attention" are also posted to `ALERT_WEBHOOK_URL` when it is set; see the
+[runbook](RUNBOOK.md#a-payment-needs-manual-attention).
+
 Each event is stored once in `payment_events` (type and outcome only, never the payload, which holds
 personal data). Refunds of paid orders are made in the Razorpay dashboard.
 

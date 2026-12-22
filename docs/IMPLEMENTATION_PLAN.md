@@ -324,17 +324,17 @@ No frontend code is written until the design is back.
 
 **Goal:** a production-style deployment on a VPS via Coolify, with operational docs.
 
-- [ ] Multi-stage Dockerfiles (`apps/api`, `apps/web`): non-root user, pinned base images, `.dockerignore`, `HEALTHCHECK`, graceful shutdown
-- [ ] Migration runs as a one-off release step (`prisma migrate deploy`), never per replica
-- [ ] CI: build images, vulnerability scan (e.g. Trivy), dependency audit
-- [ ] Coolify: web, API (+ optional MCP entry point), Postgres and Redis on a private network; domains (`shop.`, `api.`, `mcp.`) with HTTPS
-- [ ] Secrets managed in Coolify; separate staging and production
-- [ ] Post-deploy smoke tests
-- [ ] Backups shipped off-VPS (encrypted), with a **tested** restore procedure
-- [ ] Monitoring: container restarts, disk/CPU/memory, log retention
-- [ ] k6 baseline for catalogue browse, search and inventory checks; results recorded in docs
-- [ ] Walk through the security checklist (doc §15)
-- [ ] Docs: `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md` (rollback, recovery), final README (architecture diagram, screenshots, API/MCP examples)
+- [x] Multi-stage Dockerfiles (`apps/api`, `apps/web`): non-root user, pinned base images, `.dockerignore`, `HEALTHCHECK`, graceful shutdown
+- [x] Migration runs as a one-off release step (`prisma migrate deploy`), never per replica
+- [x] CI: build images, vulnerability scan (e.g. Trivy), dependency audit
+- [ ] Coolify: web, API (+ optional MCP entry point), Postgres and Redis on a private network; domains (`shop.`, `api.`, `mcp.`) with HTTPS. _Stack and guide ready (one domain, because the session cookie is host-bound); needs the server_
+- [ ] Secrets managed in Coolify; separate staging and production. _Documented; needs the server_
+- [x] Post-deploy smoke tests
+- [ ] Backups shipped off-VPS (encrypted), with a **tested** restore procedure. _Built and restored in CI against a stand-in S3; needs the real bucket_
+- [ ] Monitoring: container restarts, disk/CPU/memory, log retention. _Log rotation, health checks, alerts and backup heartbeat in place; Coolify notifications need the server_
+- [x] k6 baseline for catalogue browse, search and inventory checks; results recorded in docs
+- [x] Walk through the security checklist (doc §15)
+- [x] Docs: `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md` (rollback, recovery), final README (architecture diagram, screenshots, API/MCP examples)
 
 **Exit criteria:** MVP definition of done (doc §20) fully ticked.
 

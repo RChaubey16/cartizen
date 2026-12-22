@@ -21,6 +21,8 @@ Key docs (read before starting a phase):
 - `docs/MCP.md`: MCP server setup, tool reference and limits
 - `docs/PAYMENTS.md`: payment flow and Razorpay setup
 - `docs/BACKEND_SUMMARY.md`: what the backend offers, and its known gaps
+- `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`: production stack, Coolify, backups, operations
+- `docs/SECURITY.md`, `docs/PERFORMANCE.md`: security review and load baseline
 
 ## Git and commits (MANDATORY)
 
@@ -136,6 +138,8 @@ pnpm --filter @cartizen/database seed                             # replace cata
 ADMIN_EMAIL=… ADMIN_NAME=… ADMIN_PASSWORD=… pnpm --filter @cartizen/api admin:create  # create/promote an admin
 pnpm --filter @cartizen/api openapi:export                        # update docs/api/openapi.json after an API change (CI checks it)
 TEST_LOG_LEVEL=error pnpm test:integration                     # show API error logs in integration tests
+infrastructure/ci/test-stack.sh                                # build + start the production stack, smoke test, backup restore (KEEP_STACK=1 keeps it)
+infrastructure/scripts/smoke.sh https://shop.example.com        # read-only checks of a running deployment
 ```
 
 API endpoints in development: `GET /health/live`, `GET /health/ready`, Swagger UI at `/api/docs`
@@ -231,6 +235,21 @@ Reference: `docs/MCP.md`.
   `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`, which should report an empty migration.
 - `prisma migrate reset` refuses to run under Claude Code. Ask the user to run it, or verify migrations on a throwaway container.
 
+## Deployment conventions
+
+Reference: `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`.
+
+- Production is `compose.production.yml` (Coolify, Docker Compose build pack). Only `gateway` gets a domain; it
+  routes `/api`, `/health` and `/mcp` to the API and everything else to the web app, on one host.
+- Every image pins its base by version and digest, runs `apk upgrade`, and runs as a non-root user. CI fails on
+  fixable high or critical flaws (Trivy), so a new image or dependency must scan clean.
+- `migrate` runs once per deployment after `backup` has made a fresh backup. Keep migrations backward-compatible
+  with the previous release, so rolling back code never needs rolling back the database.
+- New settings go into `compose.production.yml` (`${VAR:?}` when required), `.env.example` and the table in
+  `docs/DEPLOYMENT.md`.
+- `exclude_from_hc` is Coolify-only; run the file elsewhere through `infrastructure/scripts/compose-prod.sh`.
+- The API trusts exactly two proxies (`TRUST_PROXY_HOPS=2`); server-rendered pages pass on `X-Forwarded-For`.
+
 ## Tooling notes
 
 - **ESM everywhere.** Relative imports use `.js` suffixes (`import { x } from './x.js'`).
@@ -249,7 +268,7 @@ Reference: `docs/MCP.md`.
 ## Workflow
 
 - Before starting work, check `docs/IMPLEMENTATION_PLAN.md` for the current phase. Tick its checkboxes as items land, in the same commit as the work.
-- Phases 1–7 (backend, then frontend) are built. Next is Phase 8, deployment.
+- Phases 1–8 are built. Going live needs the user's server, domain and backup bucket (`docs/DEPLOYMENT.md`).
 - **🚩 Checkpoint 1 (backend complete):** after Phase 6, write `docs/BACKEND_SUMMARY.md`, export the OpenAPI spec, then **stop and tell the user the backend is done.** Wait for their go-ahead.
 - **🚩 Checkpoint 2 (design handoff):** tell the user the frontend is starting, and generate `docs/design/DESIGN_PROMPT.md`, a self-contained prompt for Claude Design built from the real API, contracts and features (see the plan for its required contents). **Stop and wait** for the user to bring back the design, save it under `docs/design/`, and only then start Phase 7.
 - The frontend implements the design in `docs/design/`. Don't invent a different visual direction.
