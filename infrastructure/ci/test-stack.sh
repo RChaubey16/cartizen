@@ -49,6 +49,10 @@ echo '== Adding the demo catalogue'
 compose run --rm -e NODE_ENV=development migrate prisma db seed | tail -n 2
 compose exec -T redis redis-cli FLUSHDB >/dev/null # the category tree was cached before the seed
 
+echo '== Creating an administrator with the command from docs/DEPLOYMENT.md'
+compose exec -T -e ADMIN_EMAIL=admin@stack.example -e ADMIN_NAME='Stack Admin' \
+  -e ADMIN_PASSWORD="$(openssl rand -hex 16)" api node dist/cli/create-admin.js
+
 echo '== Smoke test'
 infrastructure/scripts/smoke.sh "http://localhost:$port"
 
